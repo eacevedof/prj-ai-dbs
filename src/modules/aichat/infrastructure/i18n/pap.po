@@ -1,0 +1,68 @@
+# aidbs - modulo aichat - pap (papiamento)
+# clave = texto fuente (FXML %... o __(...) en Java)
+
+msgid "Configurar IA"
+msgstr "Konfigurá AI"
+
+msgid "URL base"
+msgstr "URL base"
+
+msgid "API key"
+msgstr "API key"
+
+msgid "Mostrar"
+msgstr "Mustra"
+
+msgid "Ocultar"
+msgstr "Oculta"
+
+msgid "Se guarda cifrada en este equipo"
+msgstr "Ta guardá enkriptá riba e kompiutadó aki"
+
+msgid "Modelo"
+msgstr "Modelo"
+
+msgid "Máx. filas"
+msgstr "Max. fila"
+
+msgid "Probar y cargar modelos"
+msgstr "Prueba i karga modelonan"
+
+msgid "Guardar"
+msgstr "Sava"
+
+msgid "Cancelar"
+msgstr "Kancelá"
+
+msgid "Conectando..."
+msgstr "Konektando..."
+
+msgid "Conexión correcta: {0} modelos"
+msgstr "Konekshon bon: {0} modelo"
+
+msgid "Missing API key"
+msgstr "Ta falta e API key"
+
+msgid "The base URL must start with http:// or https://"
+msgstr "E URL base mester kumensá ku http:// o https://"
+
+msgid "Max rows must be between {0} and {1}"
+msgstr "Max. fila mester sta entre {0} i {1}"
+
+msgid "The model name is longer than {0} characters"
+msgstr "E nomber di modelo ta mas largu ku {0} karakter"
+
+msgid "The API key is not valid"
+msgstr "E API key no ta bali"
+
+msgid "The model {0} does not exist or you do not have access to it"
+msgstr "Modelo {0} no ta exist, o bo no tin akseso pa dje"
+
+msgid "OpenAI rate limit or quota exceeded: {0}"
+msgstr "Limit o kuota di OpenAI kaba: {0}"
+
+msgid "API error ({0}): {1}"
+msgstr "Error di API ({0}): {1}"
+
+msgid "Could not connect to {0}: {1}"
+msgstr "No a logra konektá ku {0}: {1}"

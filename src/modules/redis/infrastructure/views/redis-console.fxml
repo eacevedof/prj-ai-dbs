@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import modules.shared.infrastructure.components.icons.AppIcon?>
+
+<!-- la consola de la pestaña Redis (como redis-cli), incluida en redis-tab.fxml -->
+<VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="modules.redis.infrastructure.controllers.RedisConsoleController">
+    <TextArea fx:id="consoleOutputArea" editable="false" styleClass="result-text" VBox.vgrow="ALWAYS"/>
+    <HBox styleClass="toolbar-buttons" alignment="CENTER_LEFT">
+        <Label fx:id="consolePromptLabel" styleClass="result-text" text="%redis&gt;"/>
+        <TextField fx:id="consoleInputField" styleClass="result-text" promptText="%GET clave · HGETALL h · ↑ ↓ historial" HBox.hgrow="ALWAYS" onAction="#onRunCommand"/>
+        <Button fx:id="runCommandButton" text="%Ejecutar" minWidth="-Infinity" onAction="#onRunCommand"><graphic><AppIcon name="execute"/></graphic></Button>
+    </HBox>
+</VBox>

@@ -1,0 +1,68 @@
+# aidbs - modulo aichat - nl (Nederlands)
+# clave = texto fuente (FXML %... o __(...) en Java)
+
+msgid "Configurar IA"
+msgstr "AI instellen"
+
+msgid "URL base"
+msgstr "Basis-URL"
+
+msgid "API key"
+msgstr "API-sleutel"
+
+msgid "Mostrar"
+msgstr "Tonen"
+
+msgid "Ocultar"
+msgstr "Verbergen"
+
+msgid "Se guarda cifrada en este equipo"
+msgstr "Wordt versleuteld op deze computer opgeslagen"
+
+msgid "Modelo"
+msgstr "Model"
+
+msgid "Máx. filas"
+msgstr "Max. rijen"
+
+msgid "Probar y cargar modelos"
+msgstr "Testen en modellen laden"
+
+msgid "Guardar"
+msgstr "Opslaan"
+
+msgid "Cancelar"
+msgstr "Annuleren"
+
+msgid "Conectando..."
+msgstr "Verbinden..."
+
+msgid "Conexión correcta: {0} modelos"
+msgstr "Verbinding in orde: {0} modellen"
+
+msgid "Missing API key"
+msgstr "API-sleutel ontbreekt"
+
+msgid "The base URL must start with http:// or https://"
+msgstr "De basis-URL moet beginnen met http:// of https://"
+
+msgid "Max rows must be between {0} and {1}"
+msgstr "Max. rijen moet tussen {0} en {1} liggen"
+
+msgid "The model name is longer than {0} characters"
+msgstr "De modelnaam is langer dan {0} tekens"
+
+msgid "The API key is not valid"
+msgstr "De API-sleutel is ongeldig"
+
+msgid "The model {0} does not exist or you do not have access to it"
+msgstr "Model {0} bestaat niet of je hebt er geen toegang toe"
+
+msgid "OpenAI rate limit or quota exceeded: {0}"
+msgstr "Limiet of quota van OpenAI bereikt: {0}"
+
+msgid "API error ({0}): {1}"
+msgstr "API-fout ({0}): {1}"
+
+msgid "Could not connect to {0}: {1}"
+msgstr "Kan geen verbinding maken met {0}: {1}"

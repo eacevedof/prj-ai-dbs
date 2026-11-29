@@ -1,0 +1,56 @@
+# modulo mongo - es (español)
+# Solo las claves en ingles (MongoMessageEnum); las claves en español se ven tal cual.
+
+msgid "{0} is required"
+msgstr "{0} es obligatorio"
+
+msgid "Could not read {0}: {1}"
+msgstr "No se pudo leer {0}: {1}"
+
+msgid "Could not save in {0}: {1}"
+msgstr "No se pudo guardar en {0}: {1}"
+
+msgid "Invalid JSON in {0}: {1}"
+msgstr "JSON no válido en {0}: {1}"
+
+msgid "The document has no _id: use New to insert it"
+msgstr "El documento no tiene _id: usa Insertar como nuevo"
+
+msgid "A document cannot be inserted and deleted at once (isNew and isDelete)"
+msgstr "Un documento no se puede insertar y borrar a la vez (isNew e isDelete)"
+
+msgid "Document {0} not found (deleted or its _id changed)"
+msgstr "No se encuentra el documento {0} (se borró o cambió su _id)"
+
+msgid "Nothing to execute"
+msgstr "No hay nada que ejecutar"
+
+msgid "Unknown command: {0}"
+msgstr "Orden desconocida: {0}"
+
+msgid "Unsupported method {0} ({1})"
+msgstr "Método no soportado {0} ({1})"
+
+msgid "Wrong arguments for {0}"
+msgstr "Argumentos incorrectos para {0}"
+
+msgid "Production connection {0}: confirm before running {1}"
+msgstr "Conexión de producción {0}: confirma antes de ejecutar {1}"
+
+msgid "Invalid database name {0}: no spaces, dots, slashes, quotes or $*<>:|?, up to 63 characters"
+msgstr "Nombre de BD no válido {0}: sin espacios, puntos, barras, comillas ni $*<>:|?, hasta 63 caracteres"
+
+msgid "{0} is a system database of the server: it cannot be renamed"
+msgstr "{0} es una BD de sistema del servidor: no se puede renombrar"
+
+msgid "The new name is the same as the current one: {0}"
+msgstr "El nombre nuevo es el mismo que el actual: {0}"
+
+msgid "Database {0} already exists"
+msgstr "La BD {0} ya existe"
+
+msgid "Database {0} has no collections to move"
+msgstr "La BD {0} no tiene colecciones que mover"
+
+msgid "Renaming {0} to {1} stopped after moving {2} collection(s); the rest stay in {0}: {3}"
+msgstr "Renombrar {0} a {1} se paró tras mover {2} colección(es); el resto sigue en {0}: {3}"

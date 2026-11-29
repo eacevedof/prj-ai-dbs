@@ -1,0 +1,26 @@
+# aidbs - modulo shared - papiamento (Curazao) (pap)
+# clave = el texto tal cual en el codigo o el FXML
+
+msgid "Fields validation errors"
+msgstr "Eror di validashon den e kamponan"
+
+msgid "Unexpected error"
+msgstr "Eror inesperá"
+
+msgid "Error Code: {0} - {1}"
+msgstr "Kódigo di eror: {0} - {1}"
+
+msgid "File not found: {0}"
+msgstr "Archivo no a wordu hañá: {0}"
+
+msgid "Access denied to the file: {0}"
+msgstr "Akseso negá na e archivo: {0}"
+
+msgid "File error ({0}): {1}"
+msgstr "Eror di archivo ({0}): {1}"
+
+msgid "Ejecutar en producción"
+msgstr "Ehekutá na produkshon"
+
+msgid "Conexión de producción"
+msgstr "Konekshon di produkshon"

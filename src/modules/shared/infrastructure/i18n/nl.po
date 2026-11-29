@@ -1,0 +1,26 @@
+# aidbs - modulo shared - neerlandes (nl)
+# clave = el texto tal cual en el codigo o el FXML
+
+msgid "Fields validation errors"
+msgstr "Validatiefouten in de velden"
+
+msgid "Unexpected error"
+msgstr "Onverwachte fout"
+
+msgid "Error Code: {0} - {1}"
+msgstr "Foutcode: {0} - {1}"
+
+msgid "File not found: {0}"
+msgstr "Bestand niet gevonden: {0}"
+
+msgid "Access denied to the file: {0}"
+msgstr "Geen toegang tot het bestand: {0}"
+
+msgid "File error ({0}): {1}"
+msgstr "Bestandsfout ({0}): {1}"
+
+msgid "Ejecutar en producción"
+msgstr "Uitvoeren op productie"
+
+msgid "Conexión de producción"
+msgstr "Productieverbinding"

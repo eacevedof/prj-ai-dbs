@@ -1,0 +1,41 @@
+# aidbs - modulo aichat - en (inglés)
+# clave = texto fuente (FXML %... o __(...) en Java)
+
+msgid "Configurar IA"
+msgstr "Configure AI"
+
+msgid "URL base"
+msgstr "Base URL"
+
+msgid "API key"
+msgstr "API key"
+
+msgid "Mostrar"
+msgstr "Show"
+
+msgid "Ocultar"
+msgstr "Hide"
+
+msgid "Se guarda cifrada en este equipo"
+msgstr "Stored encrypted on this computer"
+
+msgid "Modelo"
+msgstr "Model"
+
+msgid "Máx. filas"
+msgstr "Max. rows"
+
+msgid "Probar y cargar modelos"
+msgstr "Test and load models"
+
+msgid "Guardar"
+msgstr "Save"
+
+msgid "Cancelar"
+msgstr "Cancel"
+
+msgid "Conectando..."
+msgstr "Connecting..."
+
+msgid "Conexión correcta: {0} modelos"
+msgstr "Connection OK: {0} models"

@@ -1,0 +1,29 @@
+# aidbs - modulo aichat - es (español)
+# clave = texto fuente (FXML %... o __(...) en Java)
+
+msgid "Missing API key"
+msgstr "Falta la API key"
+
+msgid "The base URL must start with http:// or https://"
+msgstr "La URL base debe empezar por http:// o https://"
+
+msgid "Max rows must be between {0} and {1}"
+msgstr "Las filas máximas deben estar entre {0} y {1}"
+
+msgid "The model name is longer than {0} characters"
+msgstr "El nombre del modelo supera los {0} caracteres"
+
+msgid "The API key is not valid"
+msgstr "La API key no es válida"
+
+msgid "The model {0} does not exist or you do not have access to it"
+msgstr "El modelo {0} no existe o no tienes acceso"
+
+msgid "OpenAI rate limit or quota exceeded: {0}"
+msgstr "Límite o cuota de OpenAI agotada: {0}"
+
+msgid "API error ({0}): {1}"
+msgstr "Error de la API ({0}): {1}"
+
+msgid "Could not connect to {0}: {1}"
+msgstr "No se pudo conectar con {0}: {1}"

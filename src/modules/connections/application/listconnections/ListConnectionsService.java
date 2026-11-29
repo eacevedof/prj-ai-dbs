@@ -1,0 +1,37 @@
+package modules.connections.application.listconnections;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import modules.shared.domain.Primitives;
+
+import modules.connections.domain.entities.ConnectionEntity;
+import modules.connections.infrastructure.repositories.ConnectionsReaderSqliteRepository;
+
+/**
+ * Todas las conexiones guardadas, por nombre. Sin passwords.
+ */
+public final class ListConnectionsService {
+
+    private final ConnectionsReaderSqliteRepository connectionsReaderSqliteRepository;
+
+    private ListConnectionsDto listConnectionsDto;
+
+    private ListConnectionsService() {
+        this.connectionsReaderSqliteRepository = ConnectionsReaderSqliteRepository.getInstance();
+    }
+
+    public static ListConnectionsService getInstance() {
+        return new ListConnectionsService();
+    }
+
+    public ListConnectionsResultDto invoke(ListConnectionsDto listConnectionsDto) {
+        this.listConnectionsDto = listConnectionsDto;
+        List<Map<String, Object>> connections = new ArrayList<>();
+        for (ConnectionEntity connectionEntity : connectionsReaderSqliteRepository.getAllConnections()) {
+            connections.add(connectionEntity.toPrimitives());
+        }
+        return ListConnectionsResultDto.fromPrimitives(Primitives.of("connections", connections));
+    }
+}

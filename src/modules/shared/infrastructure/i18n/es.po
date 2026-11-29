@@ -1,0 +1,20 @@
+# aidbs - modulo shared - español (es)
+# clave = el texto tal cual en el codigo o el FXML
+
+msgid "Fields validation errors"
+msgstr "Errores de validación de los campos"
+
+msgid "Unexpected error"
+msgstr "Error inesperado"
+
+msgid "Error Code: {0} - {1}"
+msgstr "Código de error: {0} - {1}"
+
+msgid "File not found: {0}"
+msgstr "Fichero no encontrado: {0}"
+
+msgid "Access denied to the file: {0}"
+msgstr "Acceso denegado al fichero: {0}"
+
+msgid "File error ({0}): {1}"
+msgstr "Error de fichero ({0}): {1}"

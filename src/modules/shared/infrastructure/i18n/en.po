@@ -1,0 +1,8 @@
+# aidbs - modulo shared - ingles (en)
+# clave = el texto tal cual en el codigo o el FXML
+
+msgid "Ejecutar en producción"
+msgstr "Run on production"
+
+msgid "Conexión de producción"
+msgstr "Production connection"

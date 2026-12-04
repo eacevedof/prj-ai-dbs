@@ -16,6 +16,7 @@ import modules.shared.domain.services.SqlDialect;
 import modules.shared.domain.services.SystemDatabaseDetector;
 import modules.shared.infrastructure.components.icons.AppIconEnum;
 import modules.shared.infrastructure.components.icons.AppIcon;
+import modules.shared.infrastructure.components.menus.MenuHeaderComponent;
 
 import static core.config.Global.__;
 
@@ -218,36 +219,13 @@ final class ExplorerTreeCellView {
                     menuItems.add(copyTablesMenuItem);
                 }
             }
-            case ExplorerNodeTypeEnum.TABLE, ExplorerNodeTypeEnum.VIEW -> {
+            case ExplorerNodeTypeEnum.TABLE -> addTableMenuItems(menuItems, onMenuShowing, treeItem, explorerNode);
+            case ExplorerNodeTypeEnum.VIEW -> {
                 menuItems.add(getMenuItem(AppIconEnum.TABLE, __("Ver datos (F11)"), () -> tree.onShowTableData.accept(explorerNode.databaseName(), explorerNode.name())));
                 menuItems.add(getMenuItem(AppIconEnum.EXECUTE, __("SELECT en pestaña nueva"), () -> treeActions.executeColumnsSelect(explorerNode)));
                 menuItems.add(getMenuItem(AppIconEnum.INFO, __("Info: DDL, índices y tamaño"), () -> tree.onShowTableInfo.accept(explorerNode.databaseName(), explorerNode.name())));
                 menuItems.add(getMenuItem(AppIconEnum.PASTE, __("Insertar nombre en el editor"), () -> tree.onInsertText.accept(tree.getQuotedIdentifier(explorerNode.name()))));
                 addDefinitionMenuItem(menuItems, explorerNode);
-                if (ExplorerNodeTypeEnum.TABLE.equals(explorerNode.type())) {
-                    MenuItem copyMenuItem = getMenuItem(
-                        AppIconEnum.COPY, __("Copiar tabla a otro servidor/BD..."), () -> tree.onCopyToOtherDatabase.accept(explorerNode.databaseName(), tree.getTableNames(tree.getSelectedTableItems(treeItem)))
-                    );
-                    onMenuShowing.add(() -> {
-                        int selectedTables = tree.getSelectedTableItems(treeItem).size();
-                        copyMenuItem.setText(selectedTables > 1 ? __("Copiar las {0} tablas seleccionadas a otro servidor/BD...", selectedTables) : __("Copiar tabla a otro servidor/BD..."));
-                    });
-                    menuItems.add(copyMenuItem);
-                }
-                if (ExplorerNodeTypeEnum.TABLE.equals(explorerNode.type()) && SqlDialect.MYSQL.equals(tree.dbEngine)) {
-                    menuItems.add(getMenuItem(AppIconEnum.EDIT, __("Editar tabla (columnas, índices...)"), () -> treeActions.openTableEditor(treeItem, explorerNode)));
-                }
-                if (ExplorerNodeTypeEnum.TABLE.equals(explorerNode.type())) {
-                    menuItems.add(getMenuItem(AppIconEnum.COPY, __("Duplicar tabla"), () -> treeActions.duplicateTable(treeItem, explorerNode)));
-                    menuItems.add(getMenuItem(AppIconEnum.EDIT, __("Cambiar nombre... (F2)"), () -> treeActions.renameTable(treeItem, explorerNode, false)));
-                    menuItems.add(getMenuItem(AppIconEnum.DISCARD, __("Vaciar tabla (TRUNCATE)..."), () -> treeActions.truncateTable(explorerNode)));
-                    MenuItem dropMenuItem = getMenuItem(AppIconEnum.DELETE, __("Eliminar tabla... (Supr)"), () -> treeActions.dropTables(tree.getSelectedTableItems(treeItem)));
-                    onMenuShowing.add(() -> {
-                        int selectedTables = tree.getSelectedTableItems(treeItem).size();
-                        dropMenuItem.setText(selectedTables > 1 ? __("Eliminar las {0} tablas seleccionadas... (Supr)", selectedTables) : __("Eliminar tabla... (Supr)"));
-                    });
-                    menuItems.add(dropMenuItem);
-                }
             }
             case ExplorerNodeTypeEnum.PROCEDURE, ExplorerNodeTypeEnum.FUNCTION, ExplorerNodeTypeEnum.TRIGGER -> addDefinitionMenuItem(menuItems, explorerNode);
             case ExplorerNodeTypeEnum.COLUMN -> {
@@ -259,14 +237,61 @@ final class ExplorerTreeCellView {
             default -> {
             }
         }
+        if (!ExplorerNodeTypeEnum.TABLE.equals(explorerNode.type())) addCommonMenuItems(menuItems, treeItem, explorerNode);
+        ContextMenu contextMenu = new ContextMenu(menuItems.toArray(MenuItem[]::new));
+        contextMenu.setOnShowing(windowEvent -> onMenuShowing.forEach(Runnable::run));
+        return contextMenu;
+    }
+
+    /**
+     * El menu de una tabla, en bloques de la accion menos invasiva a la mas invasiva, con el titulo "Tabla" arriba.
+     * No lleva la cola comun (addCommonMenuItems): su "Copiar nombre" y su "Refrescar (F5)" ya van en los bloques.
+     */
+    private void addTableMenuItems(List<MenuItem> menuItems, List<Runnable> onMenuShowing, TreeItem<Object> treeItem, ExplorerNode explorerNode) {
+        menuItems.add(MenuHeaderComponent.getInstance().getMenuHeaderItem(__("Tabla")));
+        menuItems.add(getMenuItem(AppIconEnum.REFRESH, __("Refrescar (F5)"), () -> tree.refresh(treeItem)));
+        menuItems.add(new SeparatorMenuItem());
+        menuItems.add(getMenuItem(AppIconEnum.TABLE, __("Ver datos (F11)"), () -> tree.onShowTableData.accept(explorerNode.databaseName(), explorerNode.name())));
+        menuItems.add(getMenuItem(AppIconEnum.EXECUTE, __("SELECT en pestaña nueva"), () -> treeActions.executeColumnsSelect(explorerNode)));
+        menuItems.add(getMenuItem(AppIconEnum.PASTE, __("Insertar nombre en el editor"), () -> tree.onInsertText.accept(tree.getQuotedIdentifier(explorerNode.name()))));
+        menuItems.add(getMenuItem(AppIconEnum.COPY, __("Copiar nombre"), () -> copyToClipboard(explorerNode.name())));
+        menuItems.add(new SeparatorMenuItem());
+        menuItems.add(getMenuItem(AppIconEnum.INFO, __("Info: DDL, índices y tamaño"), () -> tree.onShowTableInfo.accept(explorerNode.databaseName(), explorerNode.name())));
+        addDefinitionMenuItem(menuItems, explorerNode);
+        menuItems.add(new SeparatorMenuItem());
+        menuItems.add(getMenuItem(AppIconEnum.EDIT, __("Cambiar nombre... (F2)"), () -> treeActions.renameTable(treeItem, explorerNode, false)));
+        if (SqlDialect.MYSQL.equals(tree.dbEngine)) {
+            menuItems.add(getMenuItem(AppIconEnum.EDIT, __("Editar tabla (columnas, índices...)"), () -> treeActions.openTableEditor(treeItem, explorerNode)));
+        }
+        menuItems.add(getMenuItem(AppIconEnum.COPY, __("Duplicar tabla"), () -> treeActions.duplicateTable(treeItem, explorerNode)));
+        MenuItem copyMenuItem = getMenuItem(
+            AppIconEnum.COPY, __("Copiar tabla a otro servidor/BD..."), () -> tree.onCopyToOtherDatabase.accept(explorerNode.databaseName(), tree.getTableNames(tree.getSelectedTableItems(treeItem)))
+        );
+        onMenuShowing.add(() -> {
+            int selectedTables = tree.getSelectedTableItems(treeItem).size();
+            copyMenuItem.setText(selectedTables > 1 ? __("Copiar las {0} tablas seleccionadas a otro servidor/BD...", selectedTables) : __("Copiar tabla a otro servidor/BD..."));
+        });
+        menuItems.add(copyMenuItem);
+        menuItems.add(new SeparatorMenuItem());
+        menuItems.add(getMenuItem(AppIconEnum.DISCARD, __("Vaciar tabla (TRUNCATE)..."), () -> treeActions.truncateTable(explorerNode)));
+        menuItems.add(new SeparatorMenuItem());
+        MenuItem dropMenuItem = getMenuItem(AppIconEnum.DELETE, __("Eliminar tabla... (Supr)"), () -> treeActions.dropTables(tree.getSelectedTableItems(treeItem)));
+        onMenuShowing.add(() -> {
+            int selectedTables = tree.getSelectedTableItems(treeItem).size();
+            dropMenuItem.setText(selectedTables > 1 ? __("Eliminar las {0} tablas seleccionadas... (Supr)", selectedTables) : __("Eliminar tabla... (Supr)"));
+        });
+        menuItems.add(dropMenuItem);
+    }
+
+    /**
+     * La cola comun de los nodos que no son tabla: "Copiar nombre" (no en carpetas), separador y "Refrescar (F5)".
+     */
+    private void addCommonMenuItems(List<MenuItem> menuItems, TreeItem<Object> treeItem, ExplorerNode explorerNode) {
         if (!ExplorerNodeTypeEnum.FOLDER.equals(explorerNode.type())) {
             menuItems.add(getMenuItem(AppIconEnum.COPY, __("Copiar nombre"), () -> copyToClipboard(explorerNode.name())));
         }
         menuItems.add(new SeparatorMenuItem());
         menuItems.add(getMenuItem(AppIconEnum.REFRESH, __("Refrescar (F5)"), () -> tree.refresh(treeItem)));
-        ContextMenu contextMenu = new ContextMenu(menuItems.toArray(MenuItem[]::new));
-        contextMenu.setOnShowing(windowEvent -> onMenuShowing.forEach(Runnable::run));
-        return contextMenu;
     }
 
     /**

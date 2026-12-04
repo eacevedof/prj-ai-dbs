@@ -190,33 +190,10 @@ final class ExplorerTreeCellView {
         // lo que depende de cuantas tablas hay elegidas se decide al abrir el menu: se monta al pintar la celda (td 8)
         List<Runnable> onMenuShowing = new ArrayList<>();
         switch (explorerNode.type()) {
-            case ExplorerNodeTypeEnum.DATABASE -> {
-                // copiar entre motores: el origen puede ser cualquier motor SQL (MySQL a MySQL copia todo; el resto, tablas)
-                menuItems.add(getMenuItem(AppIconEnum.COPY, __("Copiar BD a otro servidor/BD..."), () -> tree.onCopyToOtherDatabase.accept(explorerNode.databaseName(), List.of())));
-                menuItems.add(getDuplicateDatabaseMenuItem(explorerNode));
-                if (SqlDialect.MYSQL.equals(tree.dbEngine)) {
-                    menuItems.add(getMenuItem(AppIconEnum.DATABASE_EXPORT, __("Volcado SQL (exportar a .sql)..."), () -> tree.onExportSqlDump.accept(explorerNode.databaseName())));
-                }
-                menuItems.add(getAlterDatabaseMenuItem(treeItem, explorerNode));
-                menuItems.add(getRenameDatabaseMenuItem(explorerNode));
-                menuItems.add(new SeparatorMenuItem());
-                menuItems.add(getMenuItem(AppIconEnum.DATABASE, __("Usar esta BD"), () -> tree.onUseDatabase.accept(explorerNode.databaseName())));
-                menuItems.add(getCreateDatabaseMenuItem());
-                menuItems.add(getEmptyDatabaseMenuItem(treeItem, explorerNode));
-                menuItems.add(getDropDatabaseMenuItem(explorerNode));
-                menuItems.add(getMenuItem(AppIconEnum.DATABASE_IMPORT, __("Ejecutar fichero SQL..."), () -> tree.onExecuteSqlFile.accept(explorerNode.databaseName())));
-                addCreateTableMenuItem(menuItems, treeItem, explorerNode);
-                addDefinitionMenuItem(menuItems, explorerNode);
-            }
+            case ExplorerNodeTypeEnum.DATABASE -> addDatabaseMenuItems(menuItems, treeItem, explorerNode);
             case ExplorerNodeTypeEnum.FOLDER -> {
                 if (ExplorerNodeTypeEnum.TABLE.equals(explorerNode.childType())) {
-                    addCreateTableMenuItem(menuItems, treeItem, explorerNode);
-                    // las tablas que se ven en la carpeta (con el filtro de objetos, solo las que lo pasan)
-                    MenuItem copyTablesMenuItem = getMenuItem(
-                        AppIconEnum.COPY, __("Copiar tablas a otro servidor/BD..."), () -> tree.onCopyToOtherDatabase.accept(explorerNode.databaseName(), tree.getTableNames(treeItem.getChildren()))
-                    );
-                    onMenuShowing.add(() -> copyTablesMenuItem.setDisable(tree.getTableNames(treeItem.getChildren()).isEmpty()));
-                    menuItems.add(copyTablesMenuItem);
+                    addTablesFolderMenuItems(menuItems, onMenuShowing, treeItem, explorerNode);
                 }
             }
             case ExplorerNodeTypeEnum.TABLE -> addTableMenuItems(menuItems, onMenuShowing, treeItem, explorerNode);
@@ -237,10 +214,60 @@ final class ExplorerTreeCellView {
             default -> {
             }
         }
-        if (!ExplorerNodeTypeEnum.TABLE.equals(explorerNode.type())) addCommonMenuItems(menuItems, treeItem, explorerNode);
+        if (!isBlocksMenuNode(explorerNode)) addCommonMenuItems(menuItems, treeItem, explorerNode);
         ContextMenu contextMenu = new ContextMenu(menuItems.toArray(MenuItem[]::new));
         contextMenu.setOnShowing(windowEvent -> onMenuShowing.forEach(Runnable::run));
         return contextMenu;
+    }
+
+    /**
+     * El menu de una BD, en bloques de la accion menos invasiva a la mas invasiva, con el titulo "Base de datos" arriba
+     * y la seccion "Tablas" al final. No lleva la cola comun (addCommonMenuItems): su "Copiar nombre" y su
+     * "Refrescar (F5)" ya van en los bloques.
+     */
+    private void addDatabaseMenuItems(List<MenuItem> menuItems, TreeItem<Object> treeItem, ExplorerNode explorerNode) {
+        menuItems.add(MenuHeaderComponent.getInstance().getMenuHeaderItem(__("Base de datos")));
+        menuItems.add(getMenuItem(AppIconEnum.REFRESH, __("Refrescar (F5)"), () -> tree.refresh(treeItem)));
+        menuItems.add(new SeparatorMenuItem());
+        menuItems.add(getMenuItem(AppIconEnum.DATABASE, __("Usar esta BD"), () -> tree.onUseDatabase.accept(explorerNode.databaseName())));
+        menuItems.add(getMenuItem(AppIconEnum.COPY, __("Copiar nombre"), () -> copyToClipboard(explorerNode.name())));
+        addDefinitionMenuItem(menuItems, explorerNode);
+        menuItems.add(new SeparatorMenuItem());
+        menuItems.add(getRenameDatabaseMenuItem(explorerNode));
+        menuItems.add(getAlterDatabaseMenuItem(treeItem, explorerNode));
+        menuItems.add(getDuplicateDatabaseMenuItem(explorerNode));
+        // copiar entre motores: el origen puede ser cualquier motor SQL (MySQL a MySQL copia todo; el resto, tablas)
+        menuItems.add(getMenuItem(AppIconEnum.COPY, __("Copiar BD a otro servidor/BD..."), () -> tree.onCopyToOtherDatabase.accept(explorerNode.databaseName(), List.of())));
+        menuItems.add(getCreateDatabaseMenuItem());
+        menuItems.add(new SeparatorMenuItem());
+        if (SqlDialect.MYSQL.equals(tree.dbEngine)) {
+            menuItems.add(getMenuItem(AppIconEnum.DATABASE_EXPORT, __("Volcado SQL (exportar a .sql)..."), () -> tree.onExportSqlDump.accept(explorerNode.databaseName())));
+        }
+        menuItems.add(getMenuItem(AppIconEnum.DATABASE_IMPORT, __("Ejecutar fichero SQL..."), () -> tree.onExecuteSqlFile.accept(explorerNode.databaseName())));
+        menuItems.add(new SeparatorMenuItem());
+        menuItems.add(getEmptyDatabaseMenuItem(treeItem, explorerNode));
+        menuItems.add(new SeparatorMenuItem());
+        menuItems.add(getDropDatabaseMenuItem(explorerNode));
+        menuItems.add(new SeparatorMenuItem());
+        menuItems.add(MenuHeaderComponent.getInstance().getMenuHeaderItem(__("Tablas")));
+        addCreateTableMenuItem(menuItems, treeItem, explorerNode);
+    }
+
+    /**
+     * El menu de la carpeta "Tablas": el titulo, "Refrescar (F5)" y, tras un separador, lo que se hace con las tablas.
+     * No lleva la cola comun (addCommonMenuItems).
+     */
+    private void addTablesFolderMenuItems(List<MenuItem> menuItems, List<Runnable> onMenuShowing, TreeItem<Object> treeItem, ExplorerNode explorerNode) {
+        menuItems.add(MenuHeaderComponent.getInstance().getMenuHeaderItem(__("Tablas")));
+        menuItems.add(getMenuItem(AppIconEnum.REFRESH, __("Refrescar (F5)"), () -> tree.refresh(treeItem)));
+        menuItems.add(new SeparatorMenuItem());
+        addCreateTableMenuItem(menuItems, treeItem, explorerNode);
+        // las tablas que se ven en la carpeta (con el filtro de objetos, solo las que lo pasan)
+        MenuItem copyTablesMenuItem = getMenuItem(
+            AppIconEnum.COPY, __("Copiar tablas a otro servidor/BD..."), () -> tree.onCopyToOtherDatabase.accept(explorerNode.databaseName(), tree.getTableNames(treeItem.getChildren()))
+        );
+        onMenuShowing.add(() -> copyTablesMenuItem.setDisable(tree.getTableNames(treeItem.getChildren()).isEmpty()));
+        menuItems.add(copyTablesMenuItem);
     }
 
     /**
@@ -284,7 +311,8 @@ final class ExplorerTreeCellView {
     }
 
     /**
-     * La cola comun de los nodos que no son tabla: "Copiar nombre" (no en carpetas), separador y "Refrescar (F5)".
+     * La cola comun de los nodos sin menu por bloques (ver isBlocksMenuNode): "Copiar nombre" (no en carpetas),
+     * separador y "Refrescar (F5)".
      */
     private void addCommonMenuItems(List<MenuItem> menuItems, TreeItem<Object> treeItem, ExplorerNode explorerNode) {
         if (!ExplorerNodeTypeEnum.FOLDER.equals(explorerNode.type())) {
@@ -292,6 +320,15 @@ final class ExplorerTreeCellView {
         }
         menuItems.add(new SeparatorMenuItem());
         menuItems.add(getMenuItem(AppIconEnum.REFRESH, __("Refrescar (F5)"), () -> tree.refresh(treeItem)));
+    }
+
+    /**
+     * Si el menu del nodo va por bloques con cabecera (tabla, BD y carpeta "Tablas"): esos no llevan la cola comun.
+     */
+    private boolean isBlocksMenuNode(ExplorerNode explorerNode) {
+        if (ExplorerNodeTypeEnum.TABLE.equals(explorerNode.type())) return true;
+        if (ExplorerNodeTypeEnum.DATABASE.equals(explorerNode.type())) return true;
+        return ExplorerNodeTypeEnum.FOLDER.equals(explorerNode.type()) && ExplorerNodeTypeEnum.TABLE.equals(explorerNode.childType());
     }
 
     /**

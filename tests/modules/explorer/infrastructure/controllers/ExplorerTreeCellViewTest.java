@@ -116,6 +116,132 @@ final class ExplorerTreeCellViewTest extends AbstractTestCase {
         }
     }
 
+    @Test
+    void testDatabaseMenuIsGroupedInBlocks() throws Exception {
+        ExplorerNode databaseNode = ExplorerNode.of(ExplorerNodeTypeEnum.DATABASE, "shop", "shop", "shop");
+        ExplorerNode systemDatabaseNode = ExplorerNode.of(ExplorerNodeTypeEnum.DATABASE, "mysql", "mysql", "mysql");
+
+        List<MenuItem> mysqlItems = getMenuItems(SqlDialect.MYSQL, databaseNode);
+        List<MenuItem> pgsqlItems = getMenuItems(SqlDialect.PGSQL, databaseNode);
+        List<MenuItem> sqliteItems = getMenuItems(SqlDialect.SQLITE, databaseNode);
+        List<MenuItem> filesItems = getFilesMenuItems(databaseNode);
+        List<MenuItem> systemItems = getMenuItems(SqlDialect.MYSQL, systemDatabaseNode);
+
+        String refresh = __("Refrescar (F5)");
+        String useDatabase = __("Usar esta BD");
+        String copyName = __("Copiar nombre");
+        String copyDatabase = __("Copiar BD a otro servidor/BD...");
+        String executeFile = __("Ejecutar fichero SQL...");
+        String emptyDatabase = __("Vaciar BD (eliminar todas sus tablas y vistas)...");
+        String tables = __("Tablas");
+        String createTable = __("Crear tabla...");
+
+        List<String> mysqlTexts = List.of(
+            __("Base de datos"), refresh, "-",
+            useDatabase, copyName, "SHOW CREATE DATABASE", "-",
+            __("Renombrar BD... (F2)"), __("Alterar BD (juego de caracteres, solo lectura...)"), __("Duplicar BD..."), copyDatabase, __("Crear BD..."), "-",
+            __("Volcado SQL (exportar a .sql)..."), executeFile, "-",
+            emptyDatabase, "-",
+            __("Eliminar BD..."), "-",
+            tables, createTable
+        );
+        assertEquals(mysqlTexts, getMenuTexts(mysqlItems));
+        assertEquals(List.of(
+            __("Base de datos"), refresh, "-",
+            useDatabase, copyName, __("Ver definición"), "-",
+            __("Renombrar BD... (F2)"), __("Alterar BD (propietario, comentario...)"), __("Duplicar BD (solo tablas)..."), copyDatabase, __("Crear BD..."), "-",
+            executeFile, "-",
+            emptyDatabase, "-",
+            __("Eliminar BD..."), "-",
+            tables, createTable
+        ), getMenuTexts(pgsqlItems));
+        assertEquals(List.of(
+            __("Base de datos"), refresh, "-",
+            useDatabase, copyName, "-",
+            __("Renombrar BD (SQLite: el nombre main es fijo; el fichero se cambia en Editar conexión)"),
+            __("Alterar BD (SQLite: la BD es un fichero, no tiene opciones que cambiar)"),
+            __("Duplicar BD (solo tablas, a otro fichero .sqlite junto a este)..."), copyDatabase,
+            __("Crear BD (SQLite: cada BD es un fichero; crea otra conexión con su ruta)"), "-",
+            executeFile, "-",
+            emptyDatabase, "-",
+            __("Eliminar BD (SQLite: main no se puede eliminar; se borra el fichero en el disco)"), "-",
+            tables, createTable
+        ), getMenuTexts(sqliteItems));
+        assertEquals(List.of(
+            __("Base de datos"), refresh, "-",
+            useDatabase, copyName, "-",
+            __("Renombrar BD (Ficheros: main es la carpeta de la conexión, su nombre es fijo)"),
+            __("Alterar BD (Ficheros: la BD es la carpeta de la conexión, no tiene opciones)"),
+            __("Duplicar BD (Ficheros: la BD es la carpeta; se copia en el disco)"), copyDatabase,
+            __("Crear BD (Ficheros: la BD es la carpeta; una tabla nueva, con CREATE TABLE)"), "-",
+            executeFile, "-",
+            __("Vaciar BD (Ficheros: las tablas son los ficheros de la carpeta; se borran en el disco)"), "-",
+            __("Eliminar BD (Ficheros: la BD es la carpeta; los ficheros se borran en el disco)"), "-",
+            tables, createTable
+        ), getMenuTexts(filesItems));
+        assertEquals(mysqlTexts, getMenuTexts(systemItems));
+
+        assertEquals(List.of(0, 20), getDisabledIndexes(mysqlItems));
+        assertEquals(List.of(0, 19), getDisabledIndexes(pgsqlItems));
+        assertEquals(List.of(0, 6, 7, 10, 16, 18), getDisabledIndexes(sqliteItems));
+        assertEquals(List.of(0, 6, 7, 8, 10, 14, 16, 18), getDisabledIndexes(filesItems));
+        assertEquals(List.of(0, 7, 16, 18, 20), getDisabledIndexes(systemItems));
+
+        assertEquals(List.of(0, 20), getHeaderIndexes(mysqlItems));
+        assertEquals(List.of(0, 19), getHeaderIndexes(pgsqlItems));
+        assertEquals(List.of(0, 18), getHeaderIndexes(sqliteItems));
+        assertEquals(List.of(0, 18), getHeaderIndexes(filesItems));
+        assertEquals(List.of(0, 20), getHeaderIndexes(systemItems));
+        for (List<MenuItem> menuItems : List.of(mysqlItems, pgsqlItems, sqliteItems, filesItems, systemItems)) {
+            for (int headerIndex : getHeaderIndexes(menuItems)) {
+                assertTrue(menuItems.get(headerIndex).getOnAction() == null);
+                assertTrue(menuItems.get(headerIndex).getGraphic() == null);
+            }
+        }
+    }
+
+    @Test
+    void testTablesFolderMenuIsGroupedInBlocks() throws Exception {
+        ExplorerNode folderNode = ExplorerNode.ofFolder("shop", "Tablas", "Tablas (0)", ExplorerNodeTypeEnum.TABLE);
+
+        List<MenuItem> mysqlItems = getMenuItems(SqlDialect.MYSQL, folderNode);
+        String copyTables = __("Copiar tablas a otro servidor/BD...");
+        MenuItem copyTablesItem = getMenuItemByText(mysqlItems, copyTables);
+        assertFalse(copyTablesItem.isDisable());
+        copyTablesItem.getParentPopup().getOnShowing().handle(null);
+        assertTrue(copyTablesItem.isDisable());
+
+        List<MenuItem> pgsqlItems = getMenuItems(SqlDialect.PGSQL, folderNode);
+        List<MenuItem> sqliteItems = getMenuItems(SqlDialect.SQLITE, folderNode);
+        List<MenuItem> filesItems = getFilesMenuItems(folderNode);
+
+        List<String> expectedTexts = List.of(__("Tablas"), __("Refrescar (F5)"), "-", __("Crear tabla..."), copyTables);
+        assertEquals(expectedTexts, getMenuTexts(mysqlItems));
+        assertEquals(expectedTexts, getMenuTexts(pgsqlItems));
+        assertEquals(expectedTexts, getMenuTexts(sqliteItems));
+        assertEquals(expectedTexts, getMenuTexts(filesItems));
+
+        assertEquals(List.of(0), getDisabledIndexes(pgsqlItems));
+        for (List<MenuItem> menuItems : List.of(mysqlItems, pgsqlItems, sqliteItems, filesItems)) {
+            assertEquals(List.of(0), getHeaderIndexes(menuItems));
+            assertTrue(menuItems.get(0).getOnAction() == null);
+            assertTrue(menuItems.get(0).getGraphic() == null);
+        }
+    }
+
+    @Test
+    void testOtherFolderMenusAreUnchanged() throws Exception {
+        ExplorerNode folderNode = ExplorerNode.ofFolder("shop", "Vistas", "Vistas (0)", ExplorerNodeTypeEnum.VIEW);
+
+        List<MenuItem> mysqlItems = getMenuItems(SqlDialect.MYSQL, folderNode);
+        List<MenuItem> sqliteItems = getMenuItems(SqlDialect.SQLITE, folderNode);
+
+        assertEquals(List.of("-", __("Refrescar (F5)")), getMenuTexts(mysqlItems));
+        assertEquals(List.of("-", __("Refrescar (F5)")), getMenuTexts(sqliteItems));
+        assertEquals(List.of(), getHeaderIndexes(mysqlItems));
+        assertEquals(List.of(), getHeaderIndexes(sqliteItems));
+    }
+
     private List<MenuItem> getMenuItems(String dbEngine, ExplorerNode explorerNode) throws Exception {
         CompletableFuture<List<MenuItem>> menuItemsFuture = new CompletableFuture<>();
         Platform.runLater(() -> {
@@ -139,5 +265,46 @@ final class ExplorerTreeCellViewTest extends AbstractTestCase {
             menuTexts.add(menuItem instanceof SeparatorMenuItem ? "-" : menuItem.getText());
         }
         return menuTexts;
+    }
+
+    private List<MenuItem> getFilesMenuItems(ExplorerNode explorerNode) throws Exception {
+        CompletableFuture<List<MenuItem>> menuItemsFuture = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                ExplorerTreeController tree = ExplorerTreeController.getInstance();
+                tree.dbEngine = SqlDialect.SQLITE;
+                tree.isFilesConnection = true;
+                TreeCell<Object> treeCell = new TreeCell<>();
+                tree.updateCell(treeCell, new TreeItem<>(explorerNode));
+                menuItemsFuture.complete(List.copyOf(treeCell.getContextMenu().getItems()));
+            }
+            catch (Exception e) {
+                menuItemsFuture.completeExceptionally(e);
+            }
+        });
+        return menuItemsFuture.get(20, TimeUnit.SECONDS);
+    }
+
+    private List<Integer> getDisabledIndexes(List<MenuItem> menuItems) {
+        List<Integer> disabledIndexes = new ArrayList<>();
+        for (int i = 0; i < menuItems.size(); i++) {
+            if (menuItems.get(i).isDisable()) disabledIndexes.add(i);
+        }
+        return disabledIndexes;
+    }
+
+    private List<Integer> getHeaderIndexes(List<MenuItem> menuItems) {
+        List<Integer> headerIndexes = new ArrayList<>();
+        for (int i = 0; i < menuItems.size(); i++) {
+            if (menuItems.get(i).getStyleClass().contains(MenuHeaderComponent.STYLE_CLASS)) headerIndexes.add(i);
+        }
+        return headerIndexes;
+    }
+
+    private MenuItem getMenuItemByText(List<MenuItem> menuItems, String text) {
+        for (MenuItem menuItem : menuItems) {
+            if (text.equals(menuItem.getText())) return menuItem;
+        }
+        throw new IllegalStateException(text);
     }
 }

@@ -79,7 +79,7 @@ final class ConnectionsPanelMenu {
         MenuItem menuItem = new MenuItem(text, AppIcon.of(iconName));
         menuItem.setMnemonicParsing(false);
         menuItem.setOnAction(actionEvent -> {
-            panel.connectionsTreeView.getSelectionModel().select(connectionItem);
+            panel.selectOnly(connectionItem);
             action.run();
         });
         return menuItem;

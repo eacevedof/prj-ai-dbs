@@ -12,13 +12,13 @@ import modules.shared.domain.services.SqlIdentifierQuoter;
  */
 public final class DatabaseDropSqlBuilder {
 
-    private static final String MSSQL_MASTER = "master";
-
     private final String dbEngine;
+    private final SqlDialect sqlDialect;
     private final SqlIdentifierQuoter sqlIdentifierQuoter;
 
     private DatabaseDropSqlBuilder(String dbEngine) {
         this.dbEngine = dbEngine;
+        this.sqlDialect = SqlDialect.getInstance(dbEngine);
         this.sqlIdentifierQuoter = SqlIdentifierQuoter.getInstance(dbEngine);
     }
 
@@ -27,7 +27,7 @@ public final class DatabaseDropSqlBuilder {
     }
 
     public boolean isSupported() {
-        return SqlDialect.MYSQL.equals(dbEngine) || SqlDialect.PGSQL.equals(dbEngine) || SqlDialect.MSSQL.equals(dbEngine);
+        return SqlDialect.SERVER_ENGINES.contains(dbEngine);
     }
 
     /**
@@ -39,7 +39,7 @@ public final class DatabaseDropSqlBuilder {
             case SqlDialect.MYSQL -> List.of("DROP DATABASE " + quotedName);
             case SqlDialect.PGSQL -> List.of("DROP SCHEMA " + quotedName + " CASCADE");
             case SqlDialect.MSSQL -> List.of(
-                "USE " + sqlIdentifierQuoter.getQuoted(MSSQL_MASTER),
+                sqlDialect.getUseMasterSql(),
                 "ALTER DATABASE " + quotedName + " SET SINGLE_USER WITH ROLLBACK IMMEDIATE",
                 "DROP DATABASE " + quotedName
             );

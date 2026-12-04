@@ -20,7 +20,12 @@ public final class SqlDialect {
     // el motor "Ficheros" trabaja sobre un SQLite con los CSV y JSON cargados: para el SQL, es SQLite
     public static final String FILES = "files";
     public static final List<String> SQL_ENGINES = List.of(MYSQL, PGSQL, SQLITE, MSSQL);
+    // los motores con servidor y varias BDs (o esquemas) que se pueden crear, alterar y borrar desde el arbol
+    public static final List<String> SERVER_ENGINES = List.of(MYSQL, PGSQL, MSSQL);
     public static final String MSSQL_DEFAULT_SCHEMA = "dbo";
+    public static final String MSSQL_MASTER = "master";
+    // como se ensenan varias sentencias seguidas (vista previa, historial, resultado de un caso de uso)
+    public static final String STATEMENTS_SEPARATOR = ";\n";
     public static final String SQLITE_MAIN = "main";
     public static final String PGSQL_INITIAL_SCHEMA = "public";
 
@@ -128,6 +133,13 @@ public final class SqlDialect {
      */
     public boolean isTriggerBlock() {
         return isSqlite();
+    }
+
+    /**
+     * Pasar a master (SQL Server), para poder alterar, renombrar o borrar una BD que esta en uso.
+     */
+    public String getUseMasterSql() {
+        return "USE " + getIdentifierQuote() + MSSQL_MASTER + getIdentifierCloseQuote();
     }
 
     /**

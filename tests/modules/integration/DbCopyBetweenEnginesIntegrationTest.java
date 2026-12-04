@@ -34,6 +34,7 @@ import modules.dbcopy.application.listcopyobjects.ListCopyObjectsDto;
 import modules.dbcopy.application.listcopyobjects.ListCopyObjectsResultDto;
 import modules.dbcopy.application.copydatabase.CopyDatabaseService;
 import modules.dbcopy.application.listcopyobjects.ListCopyObjectsService;
+import modules.dbcopy.domain.exceptions.DbCopyException;
 
 /**
  * Feature 29 entre motores (make test-mysql): una BD MySQL con tipos dificiles se copia a PostgreSQL (esquema), a SQL
@@ -46,6 +47,8 @@ final class DbCopyBetweenEnginesIntegrationTest extends AbstractTestCase {
     private static final String PG_SCHEMA = "jy_xcopy";
     private static final String MSSQL_DATABASE = "jy_xcopy";
     private static final String BACK_TO_MYSQL = "aidbs_xcopy_back";
+    private static final String DUPLICATE_SOURCE = "jy_xcopy_dup_src";
+    private static final String DUPLICATE_COPY = "jy_xcopy_dup";
     private static final String SESSION = "ctab-xcopy-it:query-1";
 
     private static String mysqlUuid;
@@ -133,6 +136,7 @@ final class DbCopyBetweenEnginesIntegrationTest extends AbstractTestCase {
         if (mysqlUuid == null) return;
         execute(mysqlUuid, "DROP DATABASE IF EXISTS " + SOURCE + "; DROP DATABASE IF EXISTS " + BACK_TO_MYSQL);
         if (pgsqlUuid != null) execute(pgsqlUuid, "DROP SCHEMA IF EXISTS " + PG_SCHEMA + " CASCADE");
+        dropDuplicates();
         if (mssqlUuid != null) {
             execute(mssqlUuid, "IF DB_ID('" + MSSQL_DATABASE + "') IS NOT NULL BEGIN ALTER DATABASE " + MSSQL_DATABASE
                 + " SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE " + MSSQL_DATABASE + "; END");
@@ -204,6 +208,53 @@ final class DbCopyBetweenEnginesIntegrationTest extends AbstractTestCase {
             "SELECT active || '|' || is_vip || '|' || seen || '|' || lower(hex(avatar)) FROM customers WHERE id = 1"));
         assertNoErrors(execute(sqliteUuid, "INSERT INTO orders (customer_id, total) VALUES (1, 9.99)"));
         assertEquals("2501", getFirstCell(sqliteUuid, "SELECT MAX(order_id) FROM orders"));
+    }
+
+    /**
+     * "Duplicar BD" fuera de MySQL: la misma conexion como origen y destino con otro nombre crea el esquema (PostgreSQL)
+     * o la BD (SQL Server) y copia sus tablas; con el mismo nombre se rechaza.
+     */
+    @Test
+    void postgresql_duplicates_a_schema_in_the_same_connection() throws SQLException {
+        Assumptions.assumeTrue(pgsqlUuid != null, "AIDBS_TEST_PGSQL not set");
+        dropDuplicates();
+        copy(mysqlUuid, SOURCE, pgsqlUuid, DUPLICATE_SOURCE, false);
+
+        CopyDatabaseResultDto result = copy(pgsqlUuid, DUPLICATE_SOURCE, pgsqlUuid, DUPLICATE_COPY, false);
+
+        assertTablesOkAndViewNotCopied(result);
+        assertEquals("2500", getFirstCell(pgsqlUuid, "SELECT COUNT(*) FROM " + DUPLICATE_COPY + ".orders"));
+        assertEquals(
+            getFirstCell(pgsqlUuid, "SELECT concat_ws('|', name, bio, born, seen, amount) FROM " + DUPLICATE_SOURCE + ".customers WHERE id = 1"),
+            getFirstCell(pgsqlUuid, "SELECT concat_ws('|', name, bio, born, seen, amount) FROM " + DUPLICATE_COPY + ".customers WHERE id = 1")
+        );
+        assertThrows(DbCopyException.class, () -> copy(pgsqlUuid, DUPLICATE_SOURCE, pgsqlUuid, DUPLICATE_SOURCE, false));
+    }
+
+    @Test
+    void sql_server_duplicates_a_database_in_the_same_connection() throws SQLException {
+        Assumptions.assumeTrue(mssqlUuid != null, "AIDBS_TEST_MSSQL not set");
+        dropDuplicates();
+        copy(mysqlUuid, SOURCE, mssqlUuid, DUPLICATE_SOURCE, false);
+
+        CopyDatabaseResultDto result = copy(mssqlUuid, DUPLICATE_SOURCE, mssqlUuid, DUPLICATE_COPY, false);
+
+        assertTablesOkAndViewNotCopied(result);
+        assertEquals("2500", getFirstCell(mssqlUuid, "SELECT COUNT(*) FROM " + DUPLICATE_COPY + ".dbo.orders"));
+        assertEquals(
+            getFirstCell(mssqlUuid, "SELECT CONCAT_WS('|', name, CONVERT(varchar(30), seen, 121), amount) FROM " + DUPLICATE_SOURCE + ".dbo.customers WHERE id = 1"),
+            getFirstCell(mssqlUuid, "SELECT CONCAT_WS('|', name, CONVERT(varchar(30), seen, 121), amount) FROM " + DUPLICATE_COPY + ".dbo.customers WHERE id = 1")
+        );
+    }
+
+    private static void dropDuplicates() {
+        for (String databaseName : List.of(DUPLICATE_SOURCE, DUPLICATE_COPY)) {
+            if (pgsqlUuid != null) execute(pgsqlUuid, "DROP SCHEMA IF EXISTS " + databaseName + " CASCADE");
+            if (mssqlUuid != null) {
+                execute(mssqlUuid, "IF DB_ID('" + databaseName + "') IS NOT NULL BEGIN ALTER DATABASE " + databaseName
+                    + " SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE " + databaseName + "; END");
+            }
+        }
     }
 
     private void assertTablesOkAndViewNotCopied(CopyDatabaseResultDto result) {

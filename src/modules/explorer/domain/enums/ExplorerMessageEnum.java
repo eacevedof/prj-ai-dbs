@@ -23,7 +23,9 @@ public final class ExplorerMessageEnum {
     public static final String SQLITE_AUTO_INCREMENT_X = "In SQLite only a single INTEGER primary key can auto-increment: {0}";
     public static final String AUTO_INCREMENT_WITH_DEFAULT_X = "Column {0} cannot auto-increment and have a DEFAULT";
     public static final String PRODUCTION_X_DROP_X = "{0} is a production connection: table {1} will be dropped with all its data";
-    public static final String ONLY_MYSQL_DATABASE_EDITOR_X = "Altering databases only works with MySQL/MariaDB for now: the connection is {0}";
+    public static final String PRODUCTION_X_DROP_X_TABLES_OF_X = "{0} is a production connection: {1} tables of {2} will be dropped with all their data";
+    public static final String PRODUCTION_X_TRUNCATE_X = "{0} is a production connection: table {1} will be emptied (all its rows deleted)";
+    public static final String ALTER_DATABASE_NOT_SUPPORTED_X = "Altering databases only works with MySQL/MariaDB, PostgreSQL and SQL Server: the connection is {0}";
     public static final String DATABASE_X_NOT_FOUND = "Database {0} not found";
     public static final String PRODUCTION_X_ALTER_DATABASE_X = "{0} is a production connection: database {1} will be altered";
     public static final String WRONG_CHARSET_OR_COLLATION_X = "Wrong character set or collation: {0}";
@@ -35,6 +37,9 @@ public final class ExplorerMessageEnum {
     public static final String DROP_DATABASE_NOT_SUPPORTED_X = "Dropping databases only works with MySQL/MariaDB, PostgreSQL and SQL Server: the connection is {0}";
     public static final String SYSTEM_DATABASE_X_NOT_DROPPABLE = "{0} is a system database of the server: it cannot be dropped from here";
     public static final String PRODUCTION_X_DROP_DATABASE_X = "{0} is a production connection: database {1} will be dropped with all its tables and data";
+    public static final String SYSTEM_DATABASE_X_NOT_ALTERABLE = "{0} is a system database of the server: it cannot be altered from here";
+    public static final String SYSTEM_DATABASE_X_NOT_EMPTIABLE = "{0} is a system database of the server: it cannot be emptied from here";
+    public static final String PRODUCTION_X_EMPTY_DATABASE_X = "{0} is a production connection: all the tables and views of database {1} will be dropped with their data";
     public static final String RENAME_DATABASE_NOT_SUPPORTED_X = "Renaming a database in place only works with PostgreSQL (schemas) and SQL Server: the connection is {0}";
     public static final String SYSTEM_DATABASE_X_NOT_RENAMABLE = "{0} is a system database of the server: it cannot be renamed";
     public static final String INVALID_DATABASE_NAME_X = "Invalid database name {0}: only letters, digits, _, $ and -, up to 63 characters";

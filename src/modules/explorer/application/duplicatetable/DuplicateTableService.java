@@ -14,6 +14,7 @@ import modules.connections.infrastructure.factories.TargetSessionFactory;
 
 import modules.history.application.recordqueryhistory.QueryHistoryTracer;
 
+import modules.explorer.domain.enums.ExplorerKeyEnum;
 import modules.explorer.domain.enums.ExplorerMessageEnum;
 import modules.explorer.domain.services.TableDuplicateSqlBuilder;
 import modules.explorer.domain.services.TableNameValidator;
@@ -83,7 +84,7 @@ public final class DuplicateTableService {
             }
             return null;
         });
-        return DuplicateTableResultDto.fromPrimitives(Primitives.of("copyTableName", copyTableName));
+        return DuplicateTableResultDto.fromPrimitives(Primitives.of(ExplorerKeyEnum.COPY_TABLE_NAME, copyTableName));
     }
 
     /**

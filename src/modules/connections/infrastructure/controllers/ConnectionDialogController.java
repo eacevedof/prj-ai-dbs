@@ -22,6 +22,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
+import modules.shared.domain.enums.SharedStyleEnum;
 import modules.shared.domain.Primitives;
 import modules.shared.infrastructure.controllers.AbstractFxController;
 import static modules.shared.domain.Primitives.getBool;
@@ -49,7 +50,7 @@ import modules.connections.application.updateconnection.UpdateConnectionService;
  */
 public final class ConnectionDialogController extends AbstractFxController {
 
-    private static final String STYLE_MESSAGE_ERROR = "form-message-error";
+    private static final String STYLE_MESSAGE_ERROR = SharedStyleEnum.FORM_MESSAGE_ERROR;
     private static final String STYLE_MESSAGE_OK = "form-message-ok";
 
     @FXML

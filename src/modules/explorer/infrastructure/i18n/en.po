@@ -304,8 +304,8 @@ msgstr "The character set and collation are those of new tables: existing tables
 msgid "SQL que se va a ejecutar"
 msgstr "SQL to be executed"
 
-msgid "Altering databases only works with MySQL/MariaDB for now: the connection is {0}"
-msgstr "Altering databases only works with MySQL/MariaDB for now: the connection is {0}"
+msgid "Altering databases only works with MySQL/MariaDB, PostgreSQL and SQL Server: the connection is {0}"
+msgstr "Altering databases only works with MySQL/MariaDB, PostgreSQL and SQL Server: the connection is {0}"
 
 msgid "Database {0} not found"
 msgstr "Database {0} not found"
@@ -502,3 +502,96 @@ msgstr "Drop database (Files: the database is the folder; delete the files on di
 
 msgid "Eliminar BD (SQLite: main no se puede eliminar; se borra el fichero en el disco)"
 msgstr "Drop database (SQLite: main cannot be dropped; delete the file on disk)"
+
+msgid "Vaciar tabla (TRUNCATE)..."
+msgstr "Empty table (TRUNCATE)..."
+
+msgid "¿Vaciar la tabla {0} de {1}? Se borran todas sus filas y no se puede deshacer."
+msgstr "Empty table {0} of {1}? All its rows are deleted and it cannot be undone."
+
+msgid "Vaciando {0}..."
+msgstr "Emptying {0}..."
+
+msgid "Tabla vaciada: {0}"
+msgstr "Table emptied: {0}"
+
+msgid "{0} is a production connection: table {1} will be emptied (all its rows deleted)"
+msgstr "{0} is a production connection: table {1} will be emptied (all its rows deleted)"
+
+msgid "Eliminar las {0} tablas seleccionadas... (Supr)"
+msgstr "Drop the {0} selected tables... (Del)"
+
+msgid "Eliminar tablas..."
+msgstr "Drop tables..."
+
+msgid "¿Eliminar estas {0} tablas de {1}? Se borran también sus datos y no se puede deshacer.\n\n{2}"
+msgstr "Drop these {0} tables of {1}? Their data is deleted too and it cannot be undone.\n\n{2}"
+
+msgid "Eliminando {0} tablas..."
+msgstr "Dropping {0} tables..."
+
+msgid "Tablas eliminadas: {0}"
+msgstr "Tables dropped: {0}"
+
+msgid "... y {0} más"
+msgstr "... and {0} more"
+
+msgid "{0} is a production connection: {1} tables of {2} will be dropped with all their data"
+msgstr "{0} is a production connection: {1} tables of {2} will be dropped with all their data"
+
+msgid "Copiar tablas a otro servidor/BD..."
+msgstr "Copy tables to another server/database..."
+
+msgid "Copiar las {0} tablas seleccionadas a otro servidor/BD..."
+msgstr "Copy the {0} selected tables to another server/database..."
+
+msgid "Vaciar BD..."
+msgstr "Empty database..."
+
+msgid "Vaciar BD (eliminar todas sus tablas y vistas)..."
+msgstr "Empty database (drop all its tables and views)..."
+
+msgid "Vaciar BD (Ficheros: las tablas son los ficheros de la carpeta; se borran en el disco)"
+msgstr "Empty database (Files: the tables are the files of the folder; delete them on disk)"
+
+msgid "Se eliminan todas las tablas y vistas de la BD {0} con sus datos; la BD se queda vacía. No se puede deshacer."
+msgstr "All the tables and views of database {0} are dropped with their data; the database stays, empty. It cannot be undone."
+
+msgid "BD vaciada: {0} ({1} tablas y {2} vistas eliminadas)"
+msgstr "Database emptied: {0} ({1} tables and {2} views dropped)"
+
+msgid "{0} is a system database of the server: it cannot be emptied from here"
+msgstr "{0} is a system database of the server: it cannot be emptied from here"
+
+msgid "{0} is a production connection: all the tables and views of database {1} will be dropped with their data"
+msgstr "{0} is a production connection: all the tables and views of database {1} will be dropped with their data"
+
+msgid "Alterar BD (propietario, comentario...)"
+msgstr "Alter database (owner, comment...)"
+
+msgid "Alterar BD (cotejamiento, solo lectura...)"
+msgstr "Alter database (collation, read only...)"
+
+msgid "Alterar BD (Ficheros: la BD es la carpeta de la conexión, no tiene opciones)"
+msgstr "Alter database (Files: the database is the folder of the connection, it has no options)"
+
+msgid "Alterar BD (SQLite: la BD es un fichero, no tiene opciones que cambiar)"
+msgstr "Alter database (SQLite: the database is a file, it has no options to change)"
+
+msgid "En PostgreSQL la BD del árbol es un esquema: se cambian su propietario y su comentario."
+msgstr "In PostgreSQL the database of the tree is a schema: its owner and its comment are changed."
+
+msgid "Cambiar el cotejamiento o el modo de solo lectura echa a las demás sesiones de la BD. El cotejamiento nuevo es el de las columnas nuevas: las que ya existen no cambian."
+msgstr "Changing the collation or the read-only mode kicks the other sessions out of the database. The new collation is the one of the new columns: the existing ones do not change."
+
+msgid "Duplicar BD (solo tablas)..."
+msgstr "Duplicate database (tables only)..."
+
+msgid "Duplicar BD (solo tablas, a otro fichero .sqlite junto a este)..."
+msgstr "Duplicate database (tables only, to another .sqlite file next to this one)..."
+
+msgid "Duplicar BD (Ficheros: la BD es la carpeta; se copia en el disco)"
+msgstr "Duplicate database (Files: the database is the folder; copy it on disk)"
+
+msgid "{0} is a system database of the server: it cannot be altered from here"
+msgstr "{0} is a system database of the server: it cannot be altered from here"

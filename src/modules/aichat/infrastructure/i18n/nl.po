@@ -1,6 +1,84 @@
 # aidbs - modulo aichat - nl (Nederlands)
 # clave = texto fuente (FXML %... o __(...) en Java)
 
+msgid "Conexiones abiertas"
+msgstr "Open verbindingen"
+
+msgid "Abre una conexión para que la IA pueda consultarla"
+msgstr "Open een verbinding zodat de AI die kan bevragen"
+
+msgid "Todas"
+msgstr "Alle"
+
+msgid "Ninguna"
+msgstr "Geen"
+
+msgid "Configurar…"
+msgstr "Instellen…"
+
+msgid "Configurar IA…"
+msgstr "AI instellen…"
+
+msgid "Escribe una pregunta (Ctrl+Enter para enviar)"
+msgstr "Typ een vraag (Ctrl+Enter om te verzenden)"
+
+msgid "Enviar"
+msgstr "Verzenden"
+
+msgid "Parar"
+msgstr "Stoppen"
+
+msgid "Parando…"
+msgstr "Stoppen…"
+
+msgid "Nueva conversación"
+msgstr "Nieuw gesprek"
+
+msgid "Chat con las BD"
+msgstr "Chat met de DB's"
+
+msgid "Pensando…"
+msgstr "Denkt na…"
+
+msgid "Ejecutando…"
+msgstr "Bezig…"
+
+msgid "Tú"
+msgstr "Jij"
+
+msgid "IA"
+msgstr "AI"
+
+msgid "Respuesta parada"
+msgstr "Antwoord gestopt"
+
+msgid "Modelo: {0}"
+msgstr "Model: {0}"
+
+msgid "sin configurar"
+msgstr "niet ingesteld"
+
+msgid "Tokens: {0} entrada · {1} salida"
+msgstr "Tokens: {0} invoer · {1} uitvoer"
+
+msgid "La IA no está configurada."
+msgstr "De AI is niet ingesteld."
+
+msgid "Los nombres de tablas y columnas y las filas que la IA consulte se envían a {0}. ¿Continuar?"
+msgstr "Tabel- en kolomnamen en de rijen die de AI opvraagt, worden naar {0} gestuurd. Doorgaan?"
+
+msgid "Marca al menos una conexión"
+msgstr "Vink minstens één verbinding aan"
+
+msgid "PROD"
+msgstr "PROD"
+
+msgid "Copiar SQL"
+msgstr "SQL kopiëren"
+
+msgid "Copiar"
+msgstr "Kopiëren"
+
 msgid "Configurar IA"
 msgstr "AI instellen"
 
@@ -66,3 +144,122 @@ msgstr "API-fout ({0}): {1}"
 
 msgid "Could not connect to {0}: {1}"
 msgstr "Kan geen verbinding maken met {0}: {1}"
+
+msgid "The SQL is empty"
+msgstr "De SQL is leeg"
+
+msgid "Only one statement per call"
+msgstr "Er is maar één instructie per aanroep toegestaan"
+
+msgid "{0} is required"
+msgstr "{0} is verplicht"
+
+msgid "Choose at least one open connection"
+msgstr "Kies minstens één open verbinding"
+
+msgid "The AI model is not configured"
+msgstr "Er is geen AI-model ingesteld"
+
+msgid "The limit of {0} steps was reached without a final answer"
+msgstr "De limiet van {0} stappen is bereikt zonder eindantwoord"
+
+msgid "The API response has no choices"
+msgstr "Het API-antwoord bevat geen keuzes"
+
+msgid "The API returned a tool call without a function"
+msgstr "De API gaf een toolaanroep zonder functie terug"
+
+msgid "connection not allowed: {0}; call list_connections"
+msgstr "verbinding niet toegestaan: {0}; roep list_connections aan"
+
+msgid "{0} only works on SQL connections"
+msgstr "{0} werkt alleen met SQL-verbindingen"
+
+msgid "unknown tool: {0}"
+msgstr "onbekende tool: {0}"
+
+msgid "invalid JSON arguments"
+msgstr "ongeldige JSON-argumenten"
+
+msgid "cancelled"
+msgstr "geannuleerd"
+
+msgid "the statement returned no result"
+msgstr "de instructie gaf geen resultaat"
+
+msgid "connections"
+msgstr "verbindingen"
+
+msgid "databases of the connection"
+msgstr "databases van de verbinding"
+
+msgid "databases of {0}"
+msgstr "databases van {0}"
+
+msgid "tables of {0}"
+msgstr "tabellen van {0}"
+
+msgid "columns of {0}"
+msgstr "kolommen van {0}"
+
+msgid "the user did not allow this write on {0}; do not retry it unless the user asks you to"
+msgstr "de gebruiker heeft deze schrijfactie op {0} niet toegestaan; herhaal hem niet tenzij de gebruiker erom vraagt"
+
+msgid "OK: {0} rows affected"
+msgstr "OK: {0} rijen gewijzigd"
+
+msgid "Escritura IA"
+msgstr "AI-schrijven"
+
+msgid "Marcado: la IA escribe sin preguntar. Desmarcado: pregunta antes de escribir"
+msgstr "Aangevinkt: de AI schrijft zonder te vragen. Uitgevinkt: vraagt eerst"
+
+msgid "Producción: la IA pregunta antes de cada escritura"
+msgstr "Productie: de AI vraagt vóór elke schrijfactie"
+
+msgid "La IA quiere escribir"
+msgstr "De AI wil schrijven"
+
+msgid "Conexión: {0} · BD: {1}"
+msgstr "Verbinding: {0} · DB: {1}"
+
+msgid "Producción: se confirma cada escritura"
+msgstr "Productie: elke schrijfactie wordt bevestigd"
+
+msgid "Solo esta vez"
+msgstr "Alleen deze keer"
+
+msgid "Permitir en {0} toda la conversación"
+msgstr "Toestaan in {0} voor het hele gesprek"
+
+
+msgid "(por defecto)"
+msgstr "(standaard)"
+
+
+msgid "writes are blocked on {0}: the server cannot keep this session read-only; tell the user to enable them in Configure AI if they want you to write here"
+msgstr "schrijven is geblokkeerd op {0}: de server kan deze sessie niet alleen-lezen houden; zeg de gebruiker dat hij het in AI configureren kan inschakelen als je hier mag schrijven"
+
+msgid "Permitir escrituras de la IA donde la sesión no puede ir en solo lectura (SQL Server, Redis, MongoDB, túnel HTTP)"
+msgstr "AI-schrijfacties toestaan waar de sessie niet alleen-lezen kan zijn (SQL Server, Redis, MongoDB, HTTP-tunnel)"
+
+msgid "The command is empty"
+msgstr "Het commando is leeg"
+
+msgid "{0} only works on Redis and MongoDB connections; use run_sql here"
+msgstr "{0} werkt alleen met Redis- en MongoDB-verbindingen; gebruik hier run_sql"
+
+msgid "invalid Redis database index: {0}"
+msgstr "ongeldige Redis-database-index: {0}"
+
+msgid "... (output cut at {0} characters)"
+msgstr "... (uitvoer afgekapt op {0} tekens)"
+
+msgid "You must accept sending your data to the AI provider before chatting"
+msgstr "Je moet akkoord gaan met het verzenden van je gegevens naar de AI-provider voordat je kunt chatten"
+
+msgid "The API key contains line breaks or other characters that cannot be sent"
+msgstr "De API-sleutel bevat regeleinden of andere tekens die niet verzonden kunnen worden"
+
+msgid "Aviso: con http:// la API key viaja sin cifrar."
+msgstr "Waarschuwing: bij http:// wordt de API-sleutel zonder versleuteling verzonden."

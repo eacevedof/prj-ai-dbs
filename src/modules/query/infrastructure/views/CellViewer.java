@@ -18,6 +18,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
+import modules.shared.domain.enums.SharedStyleEnum;
 import modules.shared.infrastructure.components.icons.AppIconEnum;
 import modules.shared.infrastructure.components.icons.AppIcon;
 import modules.shared.infrastructure.components.theme.ThemeComponent;
@@ -44,7 +45,7 @@ public final class CellViewer {
         TextArea valueTextArea = new TextArea(prettyJson != null ? prettyJson : value == null ? "" : value);
         valueTextArea.setEditable(false);
         valueTextArea.setWrapText(prettyJson == null);
-        valueTextArea.getStyleClass().add("result-text");
+        valueTextArea.getStyleClass().add(SharedStyleEnum.RESULT_TEXT);
 
         CheckBox jsonCheckBox = new CheckBox(__("JSON formateado"));
         jsonCheckBox.setSelected(prettyJson != null);
@@ -54,7 +55,7 @@ public final class CellViewer {
         );
 
         Label infoLabel = new Label(value == null ? "NULL" : __("{0} caracteres", value.length()));
-        infoLabel.getStyleClass().add("query-status");
+        infoLabel.getStyleClass().add(SharedStyleEnum.QUERY_STATUS);
         Button copyButton = new Button(__("Copiar"), AppIcon.of(AppIconEnum.COPY));
         copyButton.setOnAction(actionEvent -> {
             ClipboardContent clipboardContent = new ClipboardContent();

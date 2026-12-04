@@ -4,13 +4,15 @@ import java.util.Map;
 
 import static modules.shared.domain.Primitives.getTrimmedString;
 
+import modules.explorer.domain.enums.ExplorerKeyEnum;
+
 public final class RenameTableResultDto {
 
     private final String newTableName;
     private final String renameSql;
 
     private RenameTableResultDto(Map<String, Object> primitives) {
-        this.newTableName = getTrimmedString(primitives.get("newTableName"));
+        this.newTableName = getTrimmedString(primitives.get(ExplorerKeyEnum.NEW_TABLE_NAME));
         this.renameSql = getTrimmedString(primitives.get("renameSql"));
     }
 

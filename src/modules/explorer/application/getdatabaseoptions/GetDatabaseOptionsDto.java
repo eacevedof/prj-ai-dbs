@@ -4,6 +4,8 @@ import java.util.Map;
 
 import static modules.shared.domain.Primitives.getTrimmedString;
 
+import modules.explorer.domain.enums.ExplorerKeyEnum;
+
 public final class GetDatabaseOptionsDto {
 
     private final String connectionUuid;
@@ -11,9 +13,9 @@ public final class GetDatabaseOptionsDto {
     private final String databaseName;
 
     private GetDatabaseOptionsDto(Map<String, Object> primitives) {
-        this.connectionUuid = getTrimmedString(primitives.get("connectionUuid"));
-        this.sessionKey = getTrimmedString(primitives.get("sessionKey"));
-        this.databaseName = getTrimmedString(primitives.get("databaseName"));
+        this.connectionUuid = getTrimmedString(primitives.get(ExplorerKeyEnum.CONNECTION_UUID));
+        this.sessionKey = getTrimmedString(primitives.get(ExplorerKeyEnum.SESSION_KEY));
+        this.databaseName = getTrimmedString(primitives.get(ExplorerKeyEnum.DB_NAME));
     }
 
     public static GetDatabaseOptionsDto fromPrimitives(Map<String, Object> primitives) {

@@ -2,11 +2,14 @@ package modules.explorer.infrastructure.factories;
 
 import java.sql.Connection;
 
+import modules.shared.domain.services.SqlDialect;
+
 import modules.connections.infrastructure.factories.TargetSessionFactory;
 
 import modules.explorer.infrastructure.repositories.DatabaseOptionsReaderMssqlRepository;
 import modules.explorer.infrastructure.repositories.DatabaseOptionsReaderMysqlRepository;
 import modules.explorer.infrastructure.repositories.DatabaseOptionsReaderPgsqlRepository;
+import modules.explorer.infrastructure.repositories.InterfaceDatabaseOptionsReaderRepository;
 
 /**
  * Los lectores de opciones de BD (crear y alterar) de cada motor, sobre la sesion de esa clave.
@@ -21,6 +24,18 @@ public final class DatabaseOptionsReaderRepositoryFactory {
 
     public static DatabaseOptionsReaderRepositoryFactory getInstance() {
         return new DatabaseOptionsReaderRepositoryFactory();
+    }
+
+    /**
+     * El lector del motor: PostgreSQL y SQL Server tienen el suyo y el resto (MySQL/MariaDB) el de MySQL.
+     * @throws modules.connections.domain.exceptions.ConnectionsException
+     */
+    public InterfaceDatabaseOptionsReaderRepository getRepository(String dbEngine, String connectionUuid, String sessionKey) {
+        return switch (dbEngine) {
+            case SqlDialect.PGSQL -> getPgsqlRepository(connectionUuid, sessionKey);
+            case SqlDialect.MSSQL -> getMssqlRepository(connectionUuid, sessionKey);
+            default -> getMysqlRepository(connectionUuid, sessionKey);
+        };
     }
 
     /**

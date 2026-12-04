@@ -11,6 +11,7 @@ import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.HBox;
 
+import modules.shared.domain.enums.SharedStyleEnum;
 import modules.shared.infrastructure.controllers.ConnectionTreeHandler;
 import modules.shared.infrastructure.components.icons.AppIcon;
 import static modules.shared.domain.Primitives.getBool;
@@ -82,7 +83,7 @@ final class ConnectionsTreeCell extends TreeCell<Object> {
         row.setAlignment(Pos.CENTER_LEFT);
         if (getBool(connection.get(ConnectionsKeyEnum.IS_PRODUCTION))) {
             Label productionLabel = new Label(__("PROD"));
-            productionLabel.getStyleClass().add("production-badge");
+            productionLabel.getStyleClass().add(SharedStyleEnum.PRODUCTION_BADGE);
             row.getChildren().add(productionLabel);
         }
 

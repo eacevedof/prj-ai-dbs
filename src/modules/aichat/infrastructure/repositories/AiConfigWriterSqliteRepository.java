@@ -21,16 +21,18 @@ public final class AiConfigWriterSqliteRepository extends AbstractSqliteReposito
         return new AiConfigWriterSqliteRepository();
     }
 
-    public void upsertConfig(String baseUrl, String plainApiKey, String model, int maxRows, String updatedAt) {
+    public void upsertConfig(String baseUrl, String plainApiKey, String model, int maxRows, boolean isWriteWithoutSessionGuard, String updatedAt) {
         String sql = """
             -- upsertConfig
-            INSERT INTO `app_ai_config` (id, provider, base_url, api_key, model, max_rows, updated_at)
-            VALUES (1, ?, ?, ?, ?, ?, ?)
+            INSERT INTO `app_ai_config` (id, provider, base_url, api_key, model, max_rows, is_write_without_session_guard, updated_at)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 base_url = excluded.base_url, api_key = excluded.api_key, model = excluded.model,
-                max_rows = excluded.max_rows, updated_at = excluded.updated_at
+                max_rows = excluded.max_rows, is_write_without_session_guard = excluded.is_write_without_session_guard,
+                updated_at = excluded.updated_at
             """;
-        execute(sql, AiChatConfigEnum.PROVIDER_OPENAI, baseUrl, encrypt(plainApiKey), model, maxRows, updatedAt);
+        execute(sql, AiChatConfigEnum.PROVIDER_OPENAI, baseUrl, SecretCipherComponent.getInstance(BootPathsEnum.getPathAppHome()).encrypt(plainApiKey), model, maxRows,
+            isWriteWithoutSessionGuard ? 1 : 0, updatedAt);
     }
 
     public void saveDataConsent(boolean isDataConsent, String updatedAt) {
@@ -41,9 +43,5 @@ public final class AiConfigWriterSqliteRepository extends AbstractSqliteReposito
             ON CONFLICT(id) DO UPDATE SET is_data_consent = excluded.is_data_consent, updated_at = excluded.updated_at
             """;
         execute(sql, isDataConsent ? 1 : 0, updatedAt);
-    }
-
-    private String encrypt(String plainApiKey) {
-        return SecretCipherComponent.getInstance(BootPathsEnum.getPathAppHome()).encrypt(plainApiKey);
     }
 }

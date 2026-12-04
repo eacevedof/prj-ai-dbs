@@ -15,6 +15,7 @@ import static modules.shared.domain.Primitives.getBool;
 import static modules.shared.domain.Primitives.getTrimmedString;
 
 import modules.explorer.domain.enums.ExplorerKeyEnum;
+import modules.explorer.domain.enums.PgsqlRelkindEnum;
 
 /**
  * El arbol de PostgreSQL leido de pg_catalog: cada "BD" del arbol es un esquema de la BD conectada (sin los de TOAST
@@ -51,7 +52,8 @@ public final class ExplorerReaderPgsqlRepository extends AbstractExplorerReaderR
     }
 
     /**
-     * Tablas (normales, particionadas y foraneas) y vistas (tambien las materializadas).
+     * Tablas (normales, particionadas y foraneas) y vistas (tambien las materializadas). Las foraneas y las materializadas
+     * van ademas en su propia lista (FOREIGN_TABLES, MATERIALIZED_VIEWS): tienen su propio DROP.
      */
     @Override
     public Map<String, Object> getTablesAndViews(String databaseName) throws SQLException {
@@ -68,16 +70,23 @@ public final class ExplorerReaderPgsqlRepository extends AbstractExplorerReaderR
             """;
         List<String> tables = new ArrayList<>();
         List<String> views = new ArrayList<>();
+        List<String> foreignTables = new ArrayList<>();
+        List<String> materializedViews = new ArrayList<>();
         for (Map<String, Object> row : query(sql, databaseName)) {
             String tableName = getTrimmedString(row.get("table_name"));
             String relkind = getTrimmedString(row.get("relkind"));
-            if ("v".equals(relkind) || "m".equals(relkind)) {
+            if (PgsqlRelkindEnum.MATERIALIZED_VIEW.equals(relkind)) materializedViews.add(tableName);
+            if (PgsqlRelkindEnum.FOREIGN_TABLE.equals(relkind)) foreignTables.add(tableName);
+            if (PgsqlRelkindEnum.VIEW.equals(relkind) || PgsqlRelkindEnum.MATERIALIZED_VIEW.equals(relkind)) {
                 views.add(tableName);
                 continue;
             }
             tables.add(tableName);
         }
-        return Primitives.of(ExplorerKeyEnum.TABLES, tables, ExplorerKeyEnum.VIEWS, views);
+        return Primitives.of(
+            ExplorerKeyEnum.TABLES, tables, ExplorerKeyEnum.VIEWS, views,
+            ExplorerKeyEnum.FOREIGN_TABLES, foreignTables, ExplorerKeyEnum.MATERIALIZED_VIEWS, materializedViews
+        );
     }
 
     /**

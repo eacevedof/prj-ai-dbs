@@ -21,6 +21,7 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
 
+import modules.shared.domain.enums.SharedStyleEnum;
 import modules.shared.domain.services.SqlDialect;
 import modules.shared.domain.Primitives;
 import modules.shared.infrastructure.views.SqlCodeArea;
@@ -296,13 +297,13 @@ public final class CreateDatabaseDialogController extends AbstractFxController {
     }
 
     private void setStatus(String status) {
-        statusLabel.getStyleClass().remove("form-message-error");
+        statusLabel.getStyleClass().remove(SharedStyleEnum.FORM_MESSAGE_ERROR);
         statusLabel.setText(status);
     }
 
     private void setErrorStatus(String status) {
         setStatus(status);
-        statusLabel.getStyleClass().add("form-message-error");
+        statusLabel.getStyleClass().add(SharedStyleEnum.FORM_MESSAGE_ERROR);
     }
 
     /**

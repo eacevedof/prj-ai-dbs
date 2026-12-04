@@ -13,6 +13,7 @@ import modules.connections.infrastructure.repositories.ConnectionsReaderSqliteRe
 
 import modules.history.application.recordqueryhistory.QueryHistoryTracer;
 
+import modules.explorer.domain.enums.ExplorerKeyEnum;
 import modules.explorer.domain.enums.ExplorerMessageEnum;
 import modules.explorer.domain.entities.DatabaseOptionsEntity;
 import modules.explorer.domain.services.DatabaseAlterSqlBuilder;
@@ -21,25 +22,24 @@ import modules.explorer.infrastructure.factories.ExplorerWriterRepositoryFactory
 import modules.explorer.domain.exceptions.ExplorerException;
 
 /**
- * Guarda el "Alter Database" (MySQL/MariaDB): un ALTER DATABASE con lo que cambio (juego de caracteres y cotejamiento,
- * cifrado, solo lectura, comentario). En produccion pide confirmacion (428).
+ * Guarda el "Alter Database" con lo que cambio: en MySQL/MariaDB un ALTER DATABASE (juego de caracteres y cotejamiento,
+ * cifrado, solo lectura, comentario); en PostgreSQL el propietario y el comentario del esquema; en SQL Server el
+ * cotejamiento y solo lectura. En produccion pide confirmacion (428).
  */
 public final class AlterDatabaseService {
 
     private final TargetSessionFactory targetSessionFactory;
     private final ConnectionsReaderSqliteRepository connectionsReaderSqliteRepository;
     private final ProductionChangeChecker productionChangeChecker;
-    private final DatabaseAlterSqlBuilder databaseAlterSqlBuilder;
     private final ExplorerWriterRepositoryFactory explorerWriterRepositoryFactory;
     private AlterDatabaseDto alterDatabaseDto;
-    private DatabaseOptionsEntity original;
-    private DatabaseOptionsEntity edited;
+    private DatabaseOptionsEntity originalDatabaseOptionsEntity;
+    private DatabaseOptionsEntity editedDatabaseOptionsEntity;
 
     private AlterDatabaseService() {
         this.targetSessionFactory = TargetSessionFactory.getInstance();
         this.connectionsReaderSqliteRepository = ConnectionsReaderSqliteRepository.getInstance();
         this.productionChangeChecker = ProductionChangeChecker.getInstance();
-        this.databaseAlterSqlBuilder = DatabaseAlterSqlBuilder.getInstance();
         this.explorerWriterRepositoryFactory = ExplorerWriterRepositoryFactory.getInstance();
     }
 
@@ -55,28 +55,30 @@ public final class AlterDatabaseService {
     public AlterDatabaseResultDto invoke(AlterDatabaseDto alterDatabaseDto) throws SQLException {
         this.alterDatabaseDto = alterDatabaseDto;
         failIfWrongInput();
-        original = DatabaseOptionsEntity.fromPrimitives(alterDatabaseDto.getOriginal());
-        edited = DatabaseOptionsEntity.fromPrimitives(alterDatabaseDto.getEdited());
+        originalDatabaseOptionsEntity = DatabaseOptionsEntity.fromPrimitives(alterDatabaseDto.getOriginal());
+        editedDatabaseOptionsEntity = DatabaseOptionsEntity.fromPrimitives(alterDatabaseDto.getEdited());
         failIfDatabaseNameMismatch();
         String dbEngine = targetSessionFactory.getDbEngine(alterDatabaseDto.getConnectionUuid());
-        if (!SqlDialect.MYSQL.equals(dbEngine)) {
-            throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.ONLY_MYSQL_DATABASE_EDITOR_X, dbEngine));
+        DatabaseAlterSqlBuilder databaseAlterSqlBuilder = DatabaseAlterSqlBuilder.getInstance(dbEngine);
+        if (!databaseAlterSqlBuilder.isSupported()) {
+            throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.ALTER_DATABASE_NOT_SUPPORTED_X, dbEngine));
         }
-        List<String> errors = databaseAlterSqlBuilder.getErrors(edited);
-        if (!errors.isEmpty()) throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.WRONG_CHARSET_OR_COLLATION_X, String.join(", ", errors)));
-        String alterSql = databaseAlterSqlBuilder.getAlterSql(original, edited);
-        if (alterSql.isEmpty()) throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.NOTHING_TO_ALTER));
+        if (!databaseAlterSqlBuilder.isAlterableDatabase(originalDatabaseOptionsEntity.databaseName())) {
+            throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.SYSTEM_DATABASE_X_NOT_ALTERABLE, originalDatabaseOptionsEntity.databaseName()));
+        }
+        List<String> alterStatements = databaseAlterSqlBuilder.getAlterStatements(originalDatabaseOptionsEntity, editedDatabaseOptionsEntity);
+        if (alterStatements.isEmpty()) throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.NOTHING_TO_ALTER));
         productionChangeChecker.failIfProductionNotConfirmed(
             alterDatabaseDto.isConfirmed(), connectionsReaderSqliteRepository.getConnectionByUuid(alterDatabaseDto.getConnectionUuid()),
-            ExplorerMessageEnum.PRODUCTION_X_ALTER_DATABASE_X, original.databaseName()
+            ExplorerMessageEnum.PRODUCTION_X_ALTER_DATABASE_X, originalDatabaseOptionsEntity.databaseName()
         );
 
-        QueryHistoryTracer.getInstance(alterDatabaseDto.getConnectionUuid(), original.databaseName()).getTraced(() -> {
+        QueryHistoryTracer.getInstance(alterDatabaseDto.getConnectionUuid(), originalDatabaseOptionsEntity.databaseName()).getTraced(() -> {
             explorerWriterRepositoryFactory.getRepository(alterDatabaseDto.getConnectionUuid(), alterDatabaseDto.getSessionKey())
-                .executeStatements(List.of(alterSql));
+                .executeStatements(alterStatements);
             return null;
         });
-        return AlterDatabaseResultDto.fromPrimitives(Primitives.of("alterSql", alterSql));
+        return AlterDatabaseResultDto.fromPrimitives(Primitives.of(ExplorerKeyEnum.ALTER_SQL, String.join(SqlDialect.STATEMENTS_SEPARATOR, alterStatements)));
     }
 
     /**
@@ -84,13 +86,16 @@ public final class AlterDatabaseService {
      */
     private void failIfWrongInput() {
         if (alterDatabaseDto.getConnectionUuid().isEmpty()) {
-            throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.FIELD_IS_REQUIRED_X, "connectionUuid"));
+            throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.FIELD_IS_REQUIRED_X, ExplorerKeyEnum.CONNECTION_UUID));
         }
         if (alterDatabaseDto.getSessionKey().isEmpty()) {
-            throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.FIELD_IS_REQUIRED_X, "sessionKey"));
+            throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.FIELD_IS_REQUIRED_X, ExplorerKeyEnum.SESSION_KEY));
         }
-        if (alterDatabaseDto.getOriginal().isEmpty() || alterDatabaseDto.getEdited().isEmpty()) {
-            throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.FIELD_IS_REQUIRED_X, "original/edited"));
+        if (alterDatabaseDto.getOriginal().isEmpty()) {
+            throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.FIELD_IS_REQUIRED_X, ExplorerKeyEnum.ORIGINAL));
+        }
+        if (alterDatabaseDto.getEdited().isEmpty()) {
+            throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.FIELD_IS_REQUIRED_X, ExplorerKeyEnum.EDITED));
         }
     }
 
@@ -98,9 +103,9 @@ public final class AlterDatabaseService {
      * @throws ExplorerException
      */
     private void failIfDatabaseNameMismatch() {
-        if (!original.databaseName().equals(edited.databaseName())) {
+        if (!originalDatabaseOptionsEntity.databaseName().equals(editedDatabaseOptionsEntity.databaseName())) {
             throw ExplorerException.badRequestCustom(__(
-                ExplorerMessageEnum.DATABASE_NAME_MISMATCH_X_X, original.databaseName(), edited.databaseName()
+                ExplorerMessageEnum.DATABASE_NAME_MISMATCH_X_X, originalDatabaseOptionsEntity.databaseName(), editedDatabaseOptionsEntity.databaseName()
             ));
         }
     }

@@ -12,6 +12,7 @@ import core.boot.BootPathsEnum;
 import modules.connections.infrastructure.components.SecretCipherComponent;
 
 import modules.aichat.domain.enums.AiChatKeyEnum;
+import modules.aichat.domain.enums.AiConfigColumnEnum;
 
 /**
  * app_ai_config: la fila unica de configuracion (lectura). La api key sale descifrada; si no se puede descifrar
@@ -32,7 +33,7 @@ public final class AiConfigReaderSqliteRepository extends AbstractSqliteReposito
     public Map<String, Object> getConfig() {
         String sql = """
             -- getConfig
-            SELECT provider, base_url, api_key, model, max_rows, is_data_consent
+            SELECT provider, base_url, api_key, model, max_rows, is_data_consent, is_write_without_session_guard
             FROM `app_ai_config`
             WHERE 1=1
             AND id = 1
@@ -42,16 +43,17 @@ public final class AiConfigReaderSqliteRepository extends AbstractSqliteReposito
 
         Map<String, Object> row = rows.getFirst();
         Map<String, Object> config = new LinkedHashMap<>();
-        config.put(AiChatKeyEnum.PROVIDER, Primitives.getTrimmedString(row.get("provider")));
-        config.put(AiChatKeyEnum.BASE_URL, Primitives.getTrimmedString(row.get("base_url")));
-        config.put(AiChatKeyEnum.API_KEY, decrypt(Primitives.getUntrimmedString(row.get("api_key"))));
-        config.put(AiChatKeyEnum.MODEL, Primitives.getTrimmedString(row.get("model")));
-        config.put(AiChatKeyEnum.MAX_ROWS, Primitives.getInt(row.get("max_rows")));
-        config.put(AiChatKeyEnum.IS_DATA_CONSENT, Primitives.getBool(row.get("is_data_consent")));
+        config.put(AiChatKeyEnum.PROVIDER, Primitives.getTrimmedString(row.get(AiConfigColumnEnum.PROVIDER)));
+        config.put(AiChatKeyEnum.BASE_URL, Primitives.getTrimmedString(row.get(AiConfigColumnEnum.BASE_URL)));
+        config.put(AiChatKeyEnum.API_KEY, getDecryptedApiKey(Primitives.getUntrimmedString(row.get(AiConfigColumnEnum.API_KEY))));
+        config.put(AiChatKeyEnum.MODEL, Primitives.getTrimmedString(row.get(AiConfigColumnEnum.MODEL)));
+        config.put(AiChatKeyEnum.MAX_ROWS, Primitives.getInt(row.get(AiConfigColumnEnum.MAX_ROWS)));
+        config.put(AiChatKeyEnum.IS_DATA_CONSENT, Primitives.getBool(row.get(AiConfigColumnEnum.IS_DATA_CONSENT)));
+        config.put(AiChatKeyEnum.IS_WRITE_WITHOUT_SESSION_GUARD, Primitives.getBool(row.get(AiConfigColumnEnum.IS_WRITE_WITHOUT_SESSION_GUARD)));
         return config;
     }
 
-    private String decrypt(String storedApiKey) {
+    private String getDecryptedApiKey(String storedApiKey) {
         SecretCipherComponent secretCipherComponent = SecretCipherComponent.getInstance(BootPathsEnum.getPathAppHome());
         try {
             return secretCipherComponent.decrypt(storedApiKey);

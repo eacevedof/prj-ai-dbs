@@ -16,6 +16,7 @@ import modules.shared.domain.enums.SessionKeyEnum;
 import modules.shared.domain.services.SqlDialect;
 import modules.shared.domain.Primitives;
 import modules.shared.infrastructure.components.uuid.UuidGenerator;
+import modules.shared.domain.exceptions.InfraException;
 import static modules.shared.domain.Primitives.getBool;
 import static modules.shared.domain.Primitives.getTrimmedString;
 
@@ -296,7 +297,7 @@ public final class CopyBetweenEnginesStrategy {
             String indexErrors = isCreated ? createIndexes(tableName, indexes) : "";
             return CopyOutcome.ok(copiedRows, indexErrors);
         }
-        catch (SQLException | DbCopyException e) {
+        catch (SQLException | DbCopyException | InfraException e) {
             return CopyOutcome.failed(e.getMessage());
         }
     }

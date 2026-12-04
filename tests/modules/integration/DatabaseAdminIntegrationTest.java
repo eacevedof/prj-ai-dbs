@@ -82,13 +82,13 @@ final class DatabaseAdminIntegrationTest extends AbstractTestCase {
     void testAlterDatabaseChangesCharsetAndReadOnlyAndAsksOnProduction() throws SQLException {
         seed("aidbs_alter_it");
         DatabaseOptionsEntity original = getOptions("aidbs_alter_it");
-        DatabaseOptionsEntity latin1ReadOnly = original.withEdited("latin1", "latin1_swedish_ci", original.isEncrypted(), true, original.comment());
+        DatabaseOptionsEntity latin1ReadOnly = original.withEdited("latin1", "latin1_swedish_ci", original.isEncrypted(), true, original.comment(), "");
 
         ExplorerException notConfirmed = assertThrows(ExplorerException.class, () -> alter(productionConnectionUuid, original, latin1ReadOnly, false));
         String alterSql = alter(connectionUuid, original, latin1ReadOnly, false);
         DatabaseOptionsEntity altered = getOptions("aidbs_alter_it");
         // de solo lectura a escribible y de vuelta a utf8mb4 en la misma sentencia
-        alter(connectionUuid, altered, altered.withEdited("utf8mb4", "utf8mb4_0900_ai_ci", altered.isEncrypted(), false, altered.comment()), false);
+        alter(connectionUuid, altered, altered.withEdited("utf8mb4", "utf8mb4_0900_ai_ci", altered.isEncrypted(), false, altered.comment(), ""), false);
         DatabaseOptionsEntity restored = getOptions("aidbs_alter_it");
 
         assertEquals(ExceptionEnum.CODE_PRECONDITION_REQUIRED, notConfirmed.getCode());

@@ -105,7 +105,7 @@ final class ConnectionsPanelActions extends AbstractFxController {
         if (connectionUuidToSelect == null) return;
 
         TreeItem<Object> itemToSelect = panel.connectionItemsByUuid.get(connectionUuidToSelect);
-        if (itemToSelect != null) panel.connectionsTreeView.getSelectionModel().select(itemToSelect);
+        if (itemToSelect != null) panel.selectOnly(itemToSelect);
     }
 
     /**

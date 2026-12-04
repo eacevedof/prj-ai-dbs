@@ -316,6 +316,8 @@ final class ExplorerTreeLoader extends AbstractFxController {
             if (tree.treeView == null) return;
             if (itemToSelect != null) {
                 if (itemToSelect.getParent() != null) itemToSelect.getParent().setExpanded(true);
+                // la seleccion es multiple: sin limpiarla, la fila se sumaria a las ya elegidas
+                tree.treeView.getSelectionModel().clearSelection();
                 tree.treeView.getSelectionModel().select(itemToSelect);
             }
             if (firstVisibleRow >= 0) tree.treeView.scrollTo(firstVisibleRow);

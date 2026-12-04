@@ -1,6 +1,84 @@
 # aidbs - modulo aichat - pap (papiamento)
 # clave = texto fuente (FXML %... o __(...) en Java)
 
+msgid "Conexiones abiertas"
+msgstr "Konekshonnan habri"
+
+msgid "Abre una conexión para que la IA pueda consultarla"
+msgstr "Habri un konekshon pa e AI por konsultá dje"
+
+msgid "Todas"
+msgstr "Tur"
+
+msgid "Ninguna"
+msgstr "Ningun"
+
+msgid "Configurar…"
+msgstr "Konfigurá…"
+
+msgid "Configurar IA…"
+msgstr "Konfigurá AI…"
+
+msgid "Escribe una pregunta (Ctrl+Enter para enviar)"
+msgstr "Skirbi un pregunta (Ctrl+Enter pa manda)"
+
+msgid "Enviar"
+msgstr "Manda"
+
+msgid "Parar"
+msgstr "Para"
+
+msgid "Parando…"
+msgstr "Ta para…"
+
+msgid "Nueva conversación"
+msgstr "Konversashon nobo"
+
+msgid "Chat con las BD"
+msgstr "Chat ku e DB'nan"
+
+msgid "Pensando…"
+msgstr "Ta pensá…"
+
+msgid "Ejecutando…"
+msgstr "Ta ehekutá…"
+
+msgid "Tú"
+msgstr "Abo"
+
+msgid "IA"
+msgstr "AI"
+
+msgid "Respuesta parada"
+msgstr "Kontestashon para"
+
+msgid "Modelo: {0}"
+msgstr "Modelo: {0}"
+
+msgid "sin configurar"
+msgstr "no konfigurá"
+
+msgid "Tokens: {0} entrada · {1} salida"
+msgstr "Tokens: {0} entrada · {1} salida"
+
+msgid "La IA no está configurada."
+msgstr "E AI no ta konfigurá."
+
+msgid "Los nombres de tablas y columnas y las filas que la IA consulte se envían a {0}. ¿Continuar?"
+msgstr "Nòmber di tabela i kolomna i e filanan ku e AI konsultá ta manda pa {0}. Seguí?"
+
+msgid "Marca al menos una conexión"
+msgstr "Marka por lo menos un konekshon"
+
+msgid "PROD"
+msgstr "PROD"
+
+msgid "Copiar SQL"
+msgstr "Kopia SQL"
+
+msgid "Copiar"
+msgstr "Kopia"
+
 msgid "Configurar IA"
 msgstr "Konfigurá AI"
 
@@ -66,3 +144,122 @@ msgstr "Error di API ({0}): {1}"
 
 msgid "Could not connect to {0}: {1}"
 msgstr "No a logra konektá ku {0}: {1}"
+
+msgid "The SQL is empty"
+msgstr "E SQL ta bashí"
+
+msgid "Only one statement per call"
+msgstr "Solamente un deklarashon ta permití pa yamada"
+
+msgid "{0} is required"
+msgstr "{0} ta obligatorio"
+
+msgid "Choose at least one open connection"
+msgstr "Skohe por lo menos un konekshon habri"
+
+msgid "The AI model is not configured"
+msgstr "No tin modelo di AI konfigurá"
+
+msgid "The limit of {0} steps was reached without a final answer"
+msgstr "A alkansá e límite di {0} pasu sin rispuesta final"
+
+msgid "The API response has no choices"
+msgstr "E rispuesta di API no tin opshon"
+
+msgid "The API returned a tool call without a function"
+msgstr "API a duna un yamada di tool sin funshon"
+
+msgid "connection not allowed: {0}; call list_connections"
+msgstr "konekshon no permití: {0}; yama list_connections"
+
+msgid "{0} only works on SQL connections"
+msgstr "{0} ta funshoná solamente ku konekshonnan SQL"
+
+msgid "unknown tool: {0}"
+msgstr "tool deskonosí: {0}"
+
+msgid "invalid JSON arguments"
+msgstr "argumentunan JSON no válido"
+
+msgid "cancelled"
+msgstr "kanselá"
+
+msgid "the statement returned no result"
+msgstr "e deklarashon no a duna resultado"
+
+msgid "connections"
+msgstr "konekshonnan"
+
+msgid "databases of the connection"
+msgstr "databes di e konekshon"
+
+msgid "databases of {0}"
+msgstr "database di {0}"
+
+msgid "tables of {0}"
+msgstr "tabelnan di {0}"
+
+msgid "columns of {0}"
+msgstr "kolomnan di {0}"
+
+msgid "the user did not allow this write on {0}; do not retry it unless the user asks you to"
+msgstr "e usuario no a permití e skirbimentu aki riba {0}; no ripití esaki ku e usuario no pidi"
+
+msgid "OK: {0} rows affected"
+msgstr "OK: {0} fila afektá"
+
+msgid "Escritura IA"
+msgstr "Skirbimentu IA"
+
+msgid "Marcado: la IA escribe sin preguntar. Desmarcado: pregunta antes de escribir"
+msgstr "Marká: e IA ta skirbi sin puntra. No marká: e ta puntra promé ku skirbi"
+
+msgid "Producción: la IA pregunta antes de cada escritura"
+msgstr "Produkshon: e IA ta puntra promé ku kada skirbimentu"
+
+msgid "La IA quiere escribir"
+msgstr "E IA ke skirbi"
+
+msgid "Conexión: {0} · BD: {1}"
+msgstr "Konekshon: {0} · BD: {1}"
+
+msgid "Producción: se confirma cada escritura"
+msgstr "Produkshon: kada skirbimentu ta wòrdu konfirmá"
+
+msgid "Solo esta vez"
+msgstr "Solamente e biaha aki"
+
+msgid "Permitir en {0} toda la conversación"
+msgstr "Permití den {0} henter e kombersashon"
+
+
+msgid "(por defecto)"
+msgstr "(predeterminá)"
+
+
+msgid "writes are blocked on {0}: the server cannot keep this session read-only; tell the user to enable them in Configure AI if they want you to write here"
+msgstr "skirbi ta blokia riba {0}: e server no por mantené e sesion aki so pa lesa; bisa e usuario pa activá esaki den Konfigurá IA si e kier ku bo skirbi aki"
+
+msgid "Permitir escrituras de la IA donde la sesión no puede ir en solo lectura (SQL Server, Redis, MongoDB, túnel HTTP)"
+msgstr "Permití AI skirbi unda e sesion no por ta so pa lesa (SQL Server, Redis, MongoDB, túnel HTTP)"
+
+msgid "The command is empty"
+msgstr "E komando ta bashí"
+
+msgid "{0} only works on Redis and MongoDB connections; use run_sql here"
+msgstr "{0} ta funshoná solamente ku konekshonnan Redis i MongoDB; usa run_sql aki"
+
+msgid "invalid Redis database index: {0}"
+msgstr "indise di database Redis no ta válido: {0}"
+
+msgid "... (output cut at {0} characters)"
+msgstr "... (output kortá na {0} karakter)"
+
+msgid "You must accept sending your data to the AI provider before chatting"
+msgstr "Bo mester aseptá pa manda bo datos na e proveedor di AI promé di chat"
+
+msgid "The API key contains line breaks or other characters that cannot be sent"
+msgstr "E API key tin salto di liña òf otro karakter ku no por wòrdu manda"
+
+msgid "Aviso: con http:// la API key viaja sin cifrar."
+msgstr "Avisu: ku http:// e API key ta biaha sin enkripshon."

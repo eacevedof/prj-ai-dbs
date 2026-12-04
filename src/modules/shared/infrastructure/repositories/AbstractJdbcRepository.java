@@ -14,11 +14,12 @@ import java.util.Map;
 import modules.shared.domain.services.SqlDialect;
 import modules.shared.domain.services.SqlLiteralQuoter;
 import modules.shared.infrastructure.components.sqltrace.SqlTraceComponent;
+import modules.shared.domain.exceptions.InfraException;
 
 /**
  * La BD destino (MySQL, PostgreSQL o SQLite de una conexion guardada) sobre una sesion ya abierta. A diferencia de la BD local, aqui un
  * fallo es normal (permisos, BD borrada, red): sube como SQLException, sin traducir, hasta el controller. Solo
- * executeInTransaction la captura, para el ROLLBACK, y la relanza.
+ * executeInTransaction la captura, para el ROLLBACK, y la escala como InfraException con el mensaje original.
  */
 public abstract class AbstractJdbcRepository {
 
@@ -43,8 +44,9 @@ public abstract class AbstractJdbcRepository {
 
     /**
      * El metodo transaccional de los repositorios: lo que haga work va en una transaccion JDBC; si termina, COMMIT, y
-     * si lanza, ROLLBACK y la excepcion sigue subiendo tal cual. Es el unico sitio de un repositorio que captura
-     * (decision de Eduardo, 2026-11-25, DDD 18): asi ningun repositorio repite su try/catch/finally. Por el tunel HTTP
+     * si lanza, ROLLBACK y el fallo sigue subiendo: un SQLException como InfraException con el mensaje original (y la
+     * causa), cualquier otra RuntimeException tal cual. Es el unico sitio de un repositorio que captura (decision de
+     * Eduardo, 2026-11-25 y 2026-12-03): asi ningun repositorio repite su try/catch/finally. Por el tunel HTTP
      * no sirve (no hay transacciones entre peticiones): alli lo atomico va en un lote START TRANSACTION ... COMMIT.
      */
     protected <T> T executeInTransaction(TransactionWork<T> work) throws SQLException {
@@ -55,7 +57,11 @@ public abstract class AbstractJdbcRepository {
             pdo.commit();
             return result;
         }
-        catch (SQLException | RuntimeException e) {
+        catch (SQLException e) {
+            pdo.rollback();
+            throw InfraException.of(e);
+        }
+        catch (RuntimeException e) {
             pdo.rollback();
             throw e;
         }

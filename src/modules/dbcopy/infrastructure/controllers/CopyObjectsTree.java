@@ -15,17 +15,20 @@ import modules.dbcopy.infrastructure.views.DbCopyObjectTypeView;
 
 /**
  * El arbol de objetos a copiar del dialogo (CopyDatabaseDialogController): una carpeta por tipo con casillas, toda la
- * BD o solo la tabla elegida marcada, y lo marcado como [tipo => [nombres]] para CopyDatabaseService.
+ * BD o solo las tablas elegidas marcadas, y lo marcado como [tipo => [nombres]] para CopyDatabaseService.
  */
 final class CopyObjectsTree {
 
     private final Map<String, CheckBoxTreeItem<String>> folderItemsByType = new LinkedHashMap<>();
 
-    void showSourceObjects(TreeView<String> objectsTreeView, ListCopyObjectsResultDto listCopyObjectsResultDto, String preselectedTable) {
+    /**
+     * preselectedTables vacio = toda la BD marcada; si no, solo esas tablas.
+     */
+    void showSourceObjects(TreeView<String> objectsTreeView, ListCopyObjectsResultDto listCopyObjectsResultDto, List<String> preselectedTables) {
         TreeItem<String> rootItem = objectsTreeView.getRoot();
         rootItem.getChildren().clear();
         folderItemsByType.clear();
-        boolean isWholeDatabase = preselectedTable.isEmpty();
+        boolean isWholeDatabase = preselectedTables.isEmpty();
         for (String objectType : DbCopyObjectTypeEnum.VALUES) {
             List<String> names = listCopyObjectsResultDto.getNames(objectType);
             CheckBoxTreeItem<String> folderItem = new CheckBoxTreeItem<>(
@@ -35,7 +38,7 @@ final class CopyObjectsTree {
                 CheckBoxTreeItem<String> objectItem = new CheckBoxTreeItem<>(name, DbCopyObjectTypeView.getInstance().getTypeIcon(objectType));
                 // se marca despues de colgarlo: asi la carpeta se entera y queda marcada o a medias
                 folderItem.getChildren().add(objectItem);
-                objectItem.setSelected(isWholeDatabase || (DbCopyObjectTypeEnum.TABLE.equals(objectType) && name.equals(preselectedTable)));
+                objectItem.setSelected(isWholeDatabase || (DbCopyObjectTypeEnum.TABLE.equals(objectType) && preselectedTables.contains(name)));
             }
             folderItem.setExpanded(DbCopyObjectTypeEnum.TABLE.equals(objectType) && !isWholeDatabase);
             folderItemsByType.put(objectType, folderItem);

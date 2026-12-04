@@ -19,6 +19,7 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 
 import modules.shared.domain.enums.SessionKeyEnum;
+import modules.shared.domain.enums.SharedStyleEnum;
 import modules.shared.domain.Primitives;
 import modules.shared.infrastructure.components.date.DateTimer;
 import modules.shared.infrastructure.components.uuid.UuidGenerator;
@@ -57,7 +58,7 @@ public final class CopyDatabaseDialogController extends AbstractFxController {
 
     private static final String PATH_DIALOG = "/modules/dbcopy/infrastructure/views/copy-database-dialog.fxml";
     private static final String COPY_ID_PREFIX = "dbcopy-run-";
-    private static final String STYLE_STATUS_ERROR = "form-message-error";
+    private static final String STYLE_STATUS_ERROR = SharedStyleEnum.FORM_MESSAGE_ERROR;
     private static final String STYLE_STATUS_OK = "form-message-ok";
 
     @FXML
@@ -97,6 +98,8 @@ public final class CopyDatabaseDialogController extends AbstractFxController {
     private String sourceConnectionUuid = "";
     private String sourceDatabase = "";
     private String sourceEngine = DbEngineEnum.MYSQL;
+    // las tablas que llegan marcadas; vacio = se copia la BD entera
+    private List<String> preselectedTables = List.of();
     private volatile boolean isCancelRequested;
     private boolean isRunning;
     private CopyDatabaseResultDto copyDatabaseResultDto;
@@ -108,14 +111,21 @@ public final class CopyDatabaseDialogController extends AbstractFxController {
     private Stage dialogStage;
 
     /**
-     * Abre el dialogo (no bloquea). preselectedTable vacio = toda la BD marcada; si no, solo esa tabla.
+     * Abre el dialogo (no bloquea). preselectedTables vacio = toda la BD marcada; si no, solo esas tablas.
      */
-    public static void open(Window owner, String sourceConnectionUuid, String sourceDatabase, String preselectedTable, Set<String> openConnectionUuids) {
-        String title = preselectedTable.isEmpty() ? __("Copiar BD a otro servidor/BD") : __("Copiar tabla a otro servidor/BD");
-        CopyDatabaseDialogController copyDatabaseDialogController = getLoadedController(owner, title);
+    public static void open(Window owner, String sourceConnectionUuid, String sourceDatabase, List<String> preselectedTables, Set<String> openConnectionUuids) {
+        CopyDatabaseDialogController copyDatabaseDialogController = getLoadedController(owner, getTitle(preselectedTables.size()));
         copyDatabaseDialogController.openConnectionUuids = openConnectionUuids;
-        copyDatabaseDialogController.setup(sourceConnectionUuid, sourceDatabase, preselectedTable, sourceDatabase);
+        copyDatabaseDialogController.setup(sourceConnectionUuid, sourceDatabase, preselectedTables, sourceDatabase);
         copyDatabaseDialogController.dialogStage.show();
+    }
+
+    private static String getTitle(int preselectedTablesCount) {
+        return switch (preselectedTablesCount) {
+            case 0 -> __("Copiar BD a otro servidor/BD");
+            case 1 -> __("Copiar tabla a otro servidor/BD");
+            default -> __("Copiar tablas a otro servidor/BD");
+        };
     }
 
     /**
@@ -127,7 +137,7 @@ public final class CopyDatabaseDialogController extends AbstractFxController {
         copyDatabaseDialogController.preferredTargetConnectionUuid = sourceConnectionUuid;
         copyDatabaseDialogController.onCopied = onDuplicated;
         String copyDatabaseName = DatabaseCopyNameBuilder.getInstance().getCopyDatabaseName(sourceDatabase, DateTimer.getInstance().getNowDt());
-        copyDatabaseDialogController.setup(sourceConnectionUuid, sourceDatabase, "", copyDatabaseName);
+        copyDatabaseDialogController.setup(sourceConnectionUuid, sourceDatabase, List.of(), copyDatabaseName);
         copyDatabaseDialogController.dialogStage.show();
     }
 
@@ -150,9 +160,10 @@ public final class CopyDatabaseDialogController extends AbstractFxController {
     /**
      * targetDatabase: el nombre que aparece escrito en la BD destino (una nueva se escribe a mano).
      */
-    private void setup(String sourceConnectionUuid, String sourceDatabase, String preselectedTable, String targetDatabase) {
+    private void setup(String sourceConnectionUuid, String sourceDatabase, List<String> preselectedTables, String targetDatabase) {
         this.sourceConnectionUuid = sourceConnectionUuid;
         this.sourceDatabase = sourceDatabase;
+        this.preselectedTables = List.copyOf(preselectedTables);
         this.sourceEngine = TargetSessionFactory.getInstance().getDbEngine(sourceConnectionUuid);
         this.dialogSessionPrefix = UuidGenerator.getInstance().getUniqueIdWithPrefix(DbCopyConfigEnum.COPY_DIALOG_SESSION_PREFIX);
         objectsTreeView.setCellFactory(CheckBoxTreeCell.forTreeView());
@@ -166,7 +177,7 @@ public final class CopyDatabaseDialogController extends AbstractFxController {
         targetDatabaseComboBox.getEditor().setText(targetDatabase);
 
         loadConnections();
-        loadSourceObjects(preselectedTable);
+        loadSourceObjects();
     }
 
     private void loadConnections() {
@@ -186,7 +197,7 @@ public final class CopyDatabaseDialogController extends AbstractFxController {
         }
     }
 
-    private void loadSourceObjects(String preselectedTable) {
+    private void loadSourceObjects() {
         setStatus(__("Leyendo los objetos de {0}...", sourceDatabase));
         ListCopyObjectsDto listCopyObjectsDto = ListCopyObjectsDto.fromPrimitives(Primitives.of(
             "connectionUuid", sourceConnectionUuid,
@@ -196,7 +207,7 @@ public final class CopyDatabaseDialogController extends AbstractFxController {
         runInBackground(
             () -> ListCopyObjectsService.getInstance().invoke(listCopyObjectsDto),
             listCopyObjectsResultDto -> {
-                showSourceObjects(listCopyObjectsResultDto, preselectedTable);
+                showSourceObjects(listCopyObjectsResultDto);
                 setStatus("");
             },
             throwable -> setStatus(getErrorMessage(throwable)),
@@ -204,9 +215,10 @@ public final class CopyDatabaseDialogController extends AbstractFxController {
         );
     }
 
-    private void showSourceObjects(ListCopyObjectsResultDto listCopyObjectsResultDto, String preselectedTable) {
-        copyObjectsTree.showSourceObjects(objectsTreeView, listCopyObjectsResultDto, preselectedTable);
-        if (!preselectedTable.isEmpty()) copyTriggersCheckBox.setSelected(true);
+    private void showSourceObjects(ListCopyObjectsResultDto listCopyObjectsResultDto) {
+        copyObjectsTree.showSourceObjects(objectsTreeView, listCopyObjectsResultDto, preselectedTables);
+        // al copiar tablas sueltas se copian tambien sus triggers: la casilla sale marcada
+        if (!preselectedTables.isEmpty()) copyTriggersCheckBox.setSelected(true);
         applyEngineMode();
     }
 

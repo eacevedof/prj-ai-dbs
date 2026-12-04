@@ -13,6 +13,7 @@ import modules.connections.infrastructure.repositories.ConnectionsReaderSqliteRe
 
 import modules.history.application.recordqueryhistory.QueryHistoryTracer;
 
+import modules.explorer.domain.enums.ExplorerKeyEnum;
 import modules.explorer.domain.enums.ExplorerMessageEnum;
 import modules.explorer.domain.services.DatabaseRenameSqlBuilder;
 import modules.explorer.domain.services.ProductionChangeChecker;
@@ -68,7 +69,7 @@ public final class AlterDatabaseNameService {
             return null;
         });
         return AlterDatabaseNameResultDto.fromPrimitives(Primitives.of(
-            "newDatabaseName", alterDatabaseNameDto.getNewDatabaseName(),
+            ExplorerKeyEnum.NEW_DATABASE_NAME, alterDatabaseNameDto.getNewDatabaseName(),
             "renameSql", String.join(";\n", renameStatements)
         ));
     }

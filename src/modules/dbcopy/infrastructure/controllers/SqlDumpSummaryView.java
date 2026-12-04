@@ -7,6 +7,7 @@ import javafx.scene.control.TextArea;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
+import modules.shared.domain.enums.SharedStyleEnum;
 import modules.shared.infrastructure.components.theme.ThemeComponent;
 import static modules.shared.domain.Primitives.getBool;
 import static modules.shared.domain.Primitives.getTrimmedString;
@@ -39,7 +40,7 @@ final class SqlDumpSummaryView {
         }
         TextArea summaryTextArea = new TextArea(summary.toString());
         summaryTextArea.setEditable(false);
-        summaryTextArea.getStyleClass().add("result-text");
+        summaryTextArea.getStyleClass().add(SharedStyleEnum.RESULT_TEXT);
         Stage summaryStage = new Stage();
         summaryStage.initOwner(owner);
         summaryStage.setTitle(__("Resumen del volcado"));

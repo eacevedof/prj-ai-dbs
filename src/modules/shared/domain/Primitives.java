@@ -2,6 +2,7 @@ package modules.shared.domain;
 
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -77,6 +78,14 @@ public final class Primitives {
         catch (NumberFormatException e) {
             return 0;
         }
+    }
+
+    /**
+     * Una lista de textos inmutable (copia): null -> lista vacia.
+     */
+    @SuppressWarnings("unchecked")
+    public static List<String> getStringList(Object value) {
+        return value == null ? List.of() : List.copyOf((List<String>) value);
     }
 
     /**

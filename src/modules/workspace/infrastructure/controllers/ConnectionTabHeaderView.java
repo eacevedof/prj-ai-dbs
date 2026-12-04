@@ -9,6 +9,7 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.paint.Color;
 
+import modules.shared.domain.enums.SharedStyleEnum;
 import static modules.shared.domain.Primitives.getBool;
 import static modules.shared.domain.Primitives.getTrimmedString;
 
@@ -42,7 +43,7 @@ final class ConnectionTabHeaderView {
         }
         if (getBool(connection.get(ConnectionsKeyEnum.IS_PRODUCTION))) {
             Label productionLabel = new Label(__("PROD"));
-            productionLabel.getStyleClass().add("production-badge");
+            productionLabel.getStyleClass().add(SharedStyleEnum.PRODUCTION_BADGE);
             header.getChildren().add(productionLabel);
         }
 

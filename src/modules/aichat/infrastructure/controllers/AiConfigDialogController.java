@@ -2,6 +2,7 @@ package modules.aichat.infrastructure.controllers;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
@@ -13,12 +14,13 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 
 import modules.shared.domain.Primitives;
-import modules.shared.infrastructure.controllers.AbstractFxController;
 
 import static core.config.Global.__;
 
 import modules.aichat.domain.enums.AiChatConfigEnum;
 import modules.aichat.domain.enums.AiChatKeyEnum;
+import modules.aichat.domain.enums.AiChatUiEnum;
+import modules.aichat.domain.services.NormalizeBaseUrlService;
 import modules.aichat.application.getaiconfig.GetAiConfigDto;
 import modules.aichat.application.getaiconfig.GetAiConfigResultDto;
 import modules.aichat.application.listaimodels.ListAiModelsDto;
@@ -27,15 +29,12 @@ import modules.aichat.application.saveaiconfig.SaveAiConfigDto;
 import modules.aichat.application.getaiconfig.GetAiConfigService;
 import modules.aichat.application.listaimodels.ListAiModelsService;
 import modules.aichat.application.saveaiconfig.SaveAiConfigService;
-import modules.aichat.domain.exceptions.AiChatException;
 
 /**
  * "Configurar IA": la URL base de la API, la key (cifrada al guardar), el modelo (de la lista que devuelve la API) y
  * el maximo de filas que la IA puede traer por consulta. Sin modelo por defecto: se elige de la lista.
  */
-public final class AiConfigDialogController extends AbstractFxController {
-
-    private static final String PATH_DIALOG = "/modules/aichat/infrastructure/views/ai-config-dialog.fxml";
+public final class AiConfigDialogController extends AbstractAiChatFxController {
 
     @FXML
     private TextField baseUrlField;
@@ -50,6 +49,8 @@ public final class AiConfigDialogController extends AbstractFxController {
     @FXML
     private Spinner<Integer> maxRowsSpinner;
     @FXML
+    private CheckBox writeWithoutSessionGuardCheck;
+    @FXML
     private Button testButton;
     @FXML
     private Label statusLabel;
@@ -62,7 +63,7 @@ public final class AiConfigDialogController extends AbstractFxController {
      * Abre el dialogo (no bloquea) con la configuracion guardada.
      */
     public static void open(Window owner) {
-        LoadedDialog<AiConfigDialogController> loadedDialog = loadDialog(AiConfigDialogController.class, PATH_DIALOG, owner, __("Configurar IA"));
+        LoadedDialog<AiConfigDialogController> loadedDialog = loadDialog(AiConfigDialogController.class, AiChatUiEnum.PATH_CONFIG_DIALOG, owner, __("Configurar IA"));
         loadedDialog.controller().setup();
         loadedDialog.stage().show();
     }
@@ -73,13 +74,16 @@ public final class AiConfigDialogController extends AbstractFxController {
             AiChatConfigEnum.MAX_ROWS_MIN, AiChatConfigEnum.MAX_ROWS_MAX, AiChatConfigEnum.MAX_ROWS_DEFAULT
         ));
 
-        GetAiConfigResultDto config = GetAiConfigService.getInstance().invoke(GetAiConfigDto.fromPrimitives(Primitives.of()));
-        baseUrlField.setText(config.getBaseUrl());
-        apiKeyField.setText(config.getApiKey());
-        maxRowsSpinner.getValueFactory().setValue(Math.clamp(config.getMaxRows(), AiChatConfigEnum.MAX_ROWS_MIN, AiChatConfigEnum.MAX_ROWS_MAX));
-        if (!config.getModel().isEmpty()) {
-            modelComboBox.getItems().setAll(config.getModel());
-            modelComboBox.setValue(config.getModel());
+        GetAiConfigResultDto getAiConfigResultDto = GetAiConfigService.getInstance().invoke(GetAiConfigDto.fromPrimitives(Primitives.of()));
+        baseUrlField.textProperty().addListener((observable, oldBaseUrl, newBaseUrl) -> refreshInsecureUrlWarning());
+        baseUrlField.setText(getAiConfigResultDto.getBaseUrl());
+        refreshInsecureUrlWarning();
+        apiKeyField.setText(getAiConfigResultDto.getApiKey());
+        maxRowsSpinner.getValueFactory().setValue(Math.clamp(getAiConfigResultDto.getMaxRows(), AiChatConfigEnum.MAX_ROWS_MIN, AiChatConfigEnum.MAX_ROWS_MAX));
+        writeWithoutSessionGuardCheck.setSelected(getAiConfigResultDto.isWriteWithoutSessionGuard());
+        if (!getAiConfigResultDto.getModel().isEmpty()) {
+            modelComboBox.getItems().setAll(getAiConfigResultDto.getModel());
+            modelComboBox.setValue(getAiConfigResultDto.getModel());
         }
     }
 
@@ -108,7 +112,7 @@ public final class AiConfigDialogController extends AbstractFxController {
             () -> ListAiModelsService.getInstance().invoke(listAiModelsDto),
             this::onModelsLoaded,
             this::onModelsFailed,
-            "ai-list-models"
+            AiChatUiEnum.THREAD_LIST_MODELS
         );
     }
 
@@ -118,11 +122,32 @@ public final class AiConfigDialogController extends AbstractFxController {
         modelComboBox.getItems().setAll(listAiModelsResultDto.getModelIds());
         if (!chosenModel.isEmpty()) modelComboBox.setValue(chosenModel);
         setStatus(__("Conexión correcta: {0} modelos", listAiModelsResultDto.getModelIds().size()));
+        refreshInsecureUrlWarning();
+    }
+
+    /**
+     * Con http:// la API key viaja sin cifrar: se avisa en la etiqueta de estado, sin impedir guardar (un servidor local
+     * como Ollama va por http). Si la URL ya es https, se quita solo el aviso, no otro mensaje.
+     */
+    private void refreshInsecureUrlWarning() {
+        String warning = __("Aviso: con http:// la API key viaja sin cifrar.");
+        String status = statusLabel.getText() == null ? "" : statusLabel.getText();
+        if (NormalizeBaseUrlService.getInstance().isInsecure(baseUrlField.getText())) {
+            if (!status.contains(warning)) statusLabel.setText(status.isEmpty() ? warning : status + " · " + warning);
+        }
+        else if (status.contains(warning)) {
+            statusLabel.setText(status.replace(" · " + warning, "").replace(warning, "").trim());
+        }
+    }
+
+    @Override
+    protected String getAiBaseUrl() {
+        return baseUrlField.getText();
     }
 
     private void onModelsFailed(Throwable throwable) {
         setBusy(false);
-        setStatus(getErrorMessage(throwable));
+        setStatus(getLoggedErrorMessage(throwable));
     }
 
     @FXML
@@ -134,12 +159,13 @@ public final class AiConfigDialogController extends AbstractFxController {
                 AiChatKeyEnum.BASE_URL, baseUrlField.getText(),
                 AiChatKeyEnum.API_KEY, apiKeyField.getText(),
                 AiChatKeyEnum.MODEL, getChosenModel(),
-                AiChatKeyEnum.MAX_ROWS, maxRowsSpinner.getValue()
+                AiChatKeyEnum.MAX_ROWS, maxRowsSpinner.getValue(),
+                AiChatKeyEnum.IS_WRITE_WITHOUT_SESSION_GUARD, writeWithoutSessionGuardCheck.isSelected()
             )));
             ((Stage) saveButton.getScene().getWindow()).close();
         }
-        catch (AiChatException e) {
-            setStatus(e.getMessage());
+        catch (RuntimeException e) {
+            setStatus(getLoggedErrorMessage(e));
         }
     }
 

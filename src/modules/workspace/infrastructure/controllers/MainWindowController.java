@@ -50,6 +50,7 @@ import modules.connections.infrastructure.factories.RedisSessionFactory;
 import modules.connections.infrastructure.factories.TargetSessionFactory;
 import modules.connections.infrastructure.controllers.ConnectionsPanelController;
 
+import modules.aichat.infrastructure.controllers.AiChatWindowController;
 import modules.aichat.infrastructure.controllers.AiConfigDialogController;
 
 import modules.workspace.application.resetworkspace.ResetWorkspaceDto;
@@ -281,7 +282,25 @@ public final class MainWindowController extends AbstractFxController {
      */
     @FXML
     private void onOpenAiConfig() {
-        AiConfigDialogController.open(connectionTabPane.getScene().getWindow());
+        try {
+            AiConfigDialogController.open(connectionTabPane.getScene().getWindow());
+        }
+        catch (RuntimeException e) {
+            showError(e);
+        }
+    }
+
+    /**
+     * Menu IA > Chat con las BD: la ventana del chat (no modal) con las conexiones abiertas de esta ventana.
+     */
+    @FXML
+    private void onOpenAiChat() {
+        try {
+            AiChatWindowController.open(connectionTabPane.getScene().getWindow(), () -> Set.copyOf(connectionTabsByUuid.keySet()));
+        }
+        catch (RuntimeException e) {
+            showError(e);
+        }
     }
 
     /**

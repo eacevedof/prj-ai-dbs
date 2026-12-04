@@ -21,6 +21,7 @@ import static core.config.Global.__;
 
 import modules.explorer.domain.enums.DatabaseEnvironmentEnum;
 import modules.explorer.domain.enums.ExplorerNodeTypeEnum;
+import modules.explorer.domain.services.DatabaseAlterSqlBuilder;
 import modules.explorer.domain.services.DatabaseDropSqlBuilder;
 import modules.explorer.domain.services.DatabaseEnvironmentResolver;
 import modules.explorer.domain.services.ObjectDefinitionSqlBuilder;
@@ -131,6 +132,52 @@ final class ExplorerTreeCellView {
         return getDisabledMenuItem(AppIconEnum.DELETE, __("Eliminar BD (SQLite: main no se puede eliminar; se borra el fichero en el disco)"));
     }
 
+    /**
+     * "Duplicar BD": la copia en el mismo servidor con otro nombre. MySQL/MariaDB copia todo; el resto de motores, solo
+     * las tablas (lo dice la opcion); en SQLite la copia es otro fichero junto al de la conexion. En Ficheros, apagado
+     * y diciendo por que.
+     */
+    private MenuItem getDuplicateDatabaseMenuItem(ExplorerNode explorerNode) {
+        if (tree.isFilesConnection) return getDisabledMenuItem(AppIconEnum.COPY, __("Duplicar BD (Ficheros: la BD es la carpeta; se copia en el disco)"));
+        String menuLabel = switch (tree.dbEngine) {
+            case SqlDialect.MYSQL -> __("Duplicar BD...");
+            case SqlDialect.SQLITE -> __("Duplicar BD (solo tablas, a otro fichero .sqlite junto a este)...");
+            default -> __("Duplicar BD (solo tablas)...");
+        };
+        return getMenuItem(AppIconEnum.COPY, menuLabel, () -> tree.onDuplicateDatabase.accept(explorerNode.databaseName()));
+    }
+
+    /**
+     * "Alterar BD": cada motor con lo que deja cambiar (PostgreSQL y SQL Server, nunca sus BD de sistema); en SQLite y
+     * en Ficheros, apagado y diciendo por que.
+     */
+    private MenuItem getAlterDatabaseMenuItem(TreeItem<Object> treeItem, ExplorerNode explorerNode) {
+        if (tree.isFilesConnection) return getDisabledMenuItem(AppIconEnum.EDIT, __("Alterar BD (Ficheros: la BD es la carpeta de la conexión, no tiene opciones)"));
+        DatabaseAlterSqlBuilder databaseAlterSqlBuilder = DatabaseAlterSqlBuilder.getInstance(tree.dbEngine);
+        if (!databaseAlterSqlBuilder.isSupported()) {
+            return getDisabledMenuItem(AppIconEnum.EDIT, __("Alterar BD (SQLite: la BD es un fichero, no tiene opciones que cambiar)"));
+        }
+        String menuLabel = switch (tree.dbEngine) {
+            case SqlDialect.PGSQL -> __("Alterar BD (propietario, comentario...)");
+            case SqlDialect.MSSQL -> __("Alterar BD (cotejamiento, solo lectura...)");
+            default -> __("Alterar BD (juego de caracteres, solo lectura...)");
+        };
+        MenuItem alterDatabaseMenuItem = getMenuItem(AppIconEnum.EDIT, menuLabel, () -> treeActions.openDatabaseEditor(treeItem, explorerNode));
+        alterDatabaseMenuItem.setDisable(!databaseAlterSqlBuilder.isAlterableDatabase(explorerNode.databaseName()));
+        return alterDatabaseMenuItem;
+    }
+
+    /**
+     * "Vaciar BD...": en cualquier motor SQL (salvo las BD del sistema); en Ficheros, apagado y diciendo por que (sus
+     * tablas son los ficheros de la carpeta).
+     */
+    private MenuItem getEmptyDatabaseMenuItem(TreeItem<Object> treeItem, ExplorerNode explorerNode) {
+        if (tree.isFilesConnection) return getDisabledMenuItem(AppIconEnum.DISCARD, __("Vaciar BD (Ficheros: las tablas son los ficheros de la carpeta; se borran en el disco)"));
+        MenuItem emptyDatabaseMenuItem = getMenuItem(AppIconEnum.DISCARD, __("Vaciar BD (eliminar todas sus tablas y vistas)..."), () -> treeActions.emptyDatabase(treeItem, explorerNode));
+        emptyDatabaseMenuItem.setDisable(SystemDatabaseDetector.getInstance(tree.dbEngine).isSystemDatabase(explorerNode.databaseName()));
+        return emptyDatabaseMenuItem;
+    }
+
     private MenuItem getDisabledMenuItem(String icon, String text) {
         MenuItem menuItem = getMenuItem(icon, text, () -> { });
         menuItem.setDisable(true);
@@ -139,26 +186,37 @@ final class ExplorerTreeCellView {
 
     private ContextMenu getNodeContextMenu(TreeItem<Object> treeItem, ExplorerNode explorerNode) {
         List<MenuItem> menuItems = new ArrayList<>();
+        // lo que depende de cuantas tablas hay elegidas se decide al abrir el menu: se monta al pintar la celda (td 8)
+        List<Runnable> onMenuShowing = new ArrayList<>();
         switch (explorerNode.type()) {
             case ExplorerNodeTypeEnum.DATABASE -> {
                 // copiar entre motores: el origen puede ser cualquier motor SQL (MySQL a MySQL copia todo; el resto, tablas)
-                menuItems.add(getMenuItem(AppIconEnum.COPY, __("Copiar BD a otro servidor/BD..."), () -> tree.onCopyToOtherDatabase.accept(explorerNode.databaseName(), "")));
+                menuItems.add(getMenuItem(AppIconEnum.COPY, __("Copiar BD a otro servidor/BD..."), () -> tree.onCopyToOtherDatabase.accept(explorerNode.databaseName(), List.of())));
+                menuItems.add(getDuplicateDatabaseMenuItem(explorerNode));
                 if (SqlDialect.MYSQL.equals(tree.dbEngine)) {
-                    menuItems.add(getMenuItem(AppIconEnum.COPY, __("Duplicar BD..."), () -> tree.onDuplicateDatabase.accept(explorerNode.databaseName())));
                     menuItems.add(getMenuItem(AppIconEnum.DATABASE_EXPORT, __("Volcado SQL (exportar a .sql)..."), () -> tree.onExportSqlDump.accept(explorerNode.databaseName())));
-                    menuItems.add(getMenuItem(AppIconEnum.EDIT, __("Alterar BD (juego de caracteres, solo lectura...)"), () -> treeActions.openDatabaseEditor(treeItem, explorerNode)));
                 }
+                menuItems.add(getAlterDatabaseMenuItem(treeItem, explorerNode));
                 menuItems.add(getRenameDatabaseMenuItem(explorerNode));
                 menuItems.add(new SeparatorMenuItem());
                 menuItems.add(getMenuItem(AppIconEnum.DATABASE, __("Usar esta BD"), () -> tree.onUseDatabase.accept(explorerNode.databaseName())));
                 menuItems.add(getCreateDatabaseMenuItem());
+                menuItems.add(getEmptyDatabaseMenuItem(treeItem, explorerNode));
                 menuItems.add(getDropDatabaseMenuItem(explorerNode));
                 menuItems.add(getMenuItem(AppIconEnum.DATABASE_IMPORT, __("Ejecutar fichero SQL..."), () -> tree.onExecuteSqlFile.accept(explorerNode.databaseName())));
                 addCreateTableMenuItem(menuItems, treeItem, explorerNode);
                 addDefinitionMenuItem(menuItems, explorerNode);
             }
             case ExplorerNodeTypeEnum.FOLDER -> {
-                if (ExplorerNodeTypeEnum.TABLE.equals(explorerNode.childType())) addCreateTableMenuItem(menuItems, treeItem, explorerNode);
+                if (ExplorerNodeTypeEnum.TABLE.equals(explorerNode.childType())) {
+                    addCreateTableMenuItem(menuItems, treeItem, explorerNode);
+                    // las tablas que se ven en la carpeta (con el filtro de objetos, solo las que lo pasan)
+                    MenuItem copyTablesMenuItem = getMenuItem(
+                        AppIconEnum.COPY, __("Copiar tablas a otro servidor/BD..."), () -> tree.onCopyToOtherDatabase.accept(explorerNode.databaseName(), tree.getTableNames(treeItem.getChildren()))
+                    );
+                    onMenuShowing.add(() -> copyTablesMenuItem.setDisable(tree.getTableNames(treeItem.getChildren()).isEmpty()));
+                    menuItems.add(copyTablesMenuItem);
+                }
             }
             case ExplorerNodeTypeEnum.TABLE, ExplorerNodeTypeEnum.VIEW -> {
                 menuItems.add(getMenuItem(AppIconEnum.TABLE, __("Ver datos (F11)"), () -> tree.onShowTableData.accept(explorerNode.databaseName(), explorerNode.name())));
@@ -167,7 +225,14 @@ final class ExplorerTreeCellView {
                 menuItems.add(getMenuItem(AppIconEnum.PASTE, __("Insertar nombre en el editor"), () -> tree.onInsertText.accept(tree.getQuotedIdentifier(explorerNode.name()))));
                 addDefinitionMenuItem(menuItems, explorerNode);
                 if (ExplorerNodeTypeEnum.TABLE.equals(explorerNode.type())) {
-                    menuItems.add(getMenuItem(AppIconEnum.COPY, __("Copiar tabla a otro servidor/BD..."), () -> tree.onCopyToOtherDatabase.accept(explorerNode.databaseName(), explorerNode.name())));
+                    MenuItem copyMenuItem = getMenuItem(
+                        AppIconEnum.COPY, __("Copiar tabla a otro servidor/BD..."), () -> tree.onCopyToOtherDatabase.accept(explorerNode.databaseName(), tree.getTableNames(tree.getSelectedTableItems(treeItem)))
+                    );
+                    onMenuShowing.add(() -> {
+                        int selectedTables = tree.getSelectedTableItems(treeItem).size();
+                        copyMenuItem.setText(selectedTables > 1 ? __("Copiar las {0} tablas seleccionadas a otro servidor/BD...", selectedTables) : __("Copiar tabla a otro servidor/BD..."));
+                    });
+                    menuItems.add(copyMenuItem);
                 }
                 if (ExplorerNodeTypeEnum.TABLE.equals(explorerNode.type()) && SqlDialect.MYSQL.equals(tree.dbEngine)) {
                     menuItems.add(getMenuItem(AppIconEnum.EDIT, __("Editar tabla (columnas, índices...)"), () -> treeActions.openTableEditor(treeItem, explorerNode)));
@@ -175,7 +240,13 @@ final class ExplorerTreeCellView {
                 if (ExplorerNodeTypeEnum.TABLE.equals(explorerNode.type())) {
                     menuItems.add(getMenuItem(AppIconEnum.COPY, __("Duplicar tabla"), () -> treeActions.duplicateTable(treeItem, explorerNode)));
                     menuItems.add(getMenuItem(AppIconEnum.EDIT, __("Cambiar nombre... (F2)"), () -> treeActions.renameTable(treeItem, explorerNode, false)));
-                    menuItems.add(getMenuItem(AppIconEnum.DELETE, __("Eliminar tabla... (Supr)"), () -> treeActions.dropTable(treeItem, explorerNode)));
+                    menuItems.add(getMenuItem(AppIconEnum.DISCARD, __("Vaciar tabla (TRUNCATE)..."), () -> treeActions.truncateTable(explorerNode)));
+                    MenuItem dropMenuItem = getMenuItem(AppIconEnum.DELETE, __("Eliminar tabla... (Supr)"), () -> treeActions.dropTables(tree.getSelectedTableItems(treeItem)));
+                    onMenuShowing.add(() -> {
+                        int selectedTables = tree.getSelectedTableItems(treeItem).size();
+                        dropMenuItem.setText(selectedTables > 1 ? __("Eliminar las {0} tablas seleccionadas... (Supr)", selectedTables) : __("Eliminar tabla... (Supr)"));
+                    });
+                    menuItems.add(dropMenuItem);
                 }
             }
             case ExplorerNodeTypeEnum.PROCEDURE, ExplorerNodeTypeEnum.FUNCTION, ExplorerNodeTypeEnum.TRIGGER -> addDefinitionMenuItem(menuItems, explorerNode);
@@ -193,7 +264,9 @@ final class ExplorerTreeCellView {
         }
         menuItems.add(new SeparatorMenuItem());
         menuItems.add(getMenuItem(AppIconEnum.REFRESH, __("Refrescar (F5)"), () -> tree.refresh(treeItem)));
-        return new ContextMenu(menuItems.toArray(MenuItem[]::new));
+        ContextMenu contextMenu = new ContextMenu(menuItems.toArray(MenuItem[]::new));
+        contextMenu.setOnShowing(windowEvent -> onMenuShowing.forEach(Runnable::run));
+        return contextMenu;
     }
 
     /**

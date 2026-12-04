@@ -15,6 +15,7 @@ import javafx.scene.control.ButtonType;
 import modules.shared.domain.Primitives;
 import modules.shared.infrastructure.components.theme.ThemeComponent;
 import modules.shared.infrastructure.controllers.AbstractFxController;
+import modules.shared.domain.exceptions.InfraException;
 
 import static core.config.Global.__;
 
@@ -194,7 +195,7 @@ public final class TableGridEditController extends AbstractFxController {
     }
 
     private void showSaveError(Throwable exception) {
-        if (exception instanceof SQLException) {
+        if (exception instanceof SQLException || exception instanceof InfraException) {
             showErrorMessage(__(QueryMessageEnum.CHANGES_NOT_SAVED_X, getErrorMessage(exception)));
             return;
         }

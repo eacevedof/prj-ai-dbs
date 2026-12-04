@@ -4,6 +4,8 @@ import java.util.Map;
 
 import static modules.shared.domain.Primitives.getTrimmedString;
 
+import modules.explorer.domain.enums.ExplorerKeyEnum;
+
 public final class DuplicateTableDto {
 
     private final String connectionUuid;
@@ -17,7 +19,7 @@ public final class DuplicateTableDto {
         this.sessionKey = getTrimmedString(primitives.get("sessionKey"));
         this.databaseName = getTrimmedString(primitives.get("databaseName"));
         this.tableName = getTrimmedString(primitives.get("tableName"));
-        this.copyTableName = getTrimmedString(primitives.get("copyTableName"));
+        this.copyTableName = getTrimmedString(primitives.get(ExplorerKeyEnum.COPY_TABLE_NAME));
     }
 
     public static DuplicateTableDto fromPrimitives(Map<String, Object> primitives) {

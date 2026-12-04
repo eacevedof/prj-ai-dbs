@@ -14,6 +14,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import modules.shared.domain.enums.SharedStyleEnum;
 import modules.shared.domain.Primitives;
 import modules.shared.infrastructure.components.icons.AppIconEnum;
 import modules.shared.infrastructure.components.icons.AppIcon;
@@ -55,7 +56,7 @@ public final class EditableResultController extends VBox {
             getButton(__("Poner NULL"), AppIconEnum.SET_NULL, resultGridPane::setSelectedCellsNull)
         );
         tableLabel.getStyleClass().add("active-database");
-        editStatusLabel.getStyleClass().add("query-status");
+        editStatusLabel.getStyleClass().add(SharedStyleEnum.QUERY_STATUS);
         editBar.getStyleClass().add("toolbar-buttons");
         editBar.setAlignment(Pos.CENTER_LEFT);
         editBar.getChildren().add(tableLabel);

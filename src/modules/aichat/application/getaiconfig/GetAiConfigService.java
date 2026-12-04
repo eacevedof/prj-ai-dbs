@@ -27,20 +27,22 @@ public final class GetAiConfigService {
      * La key va descifrada: la usa el dialogo para rellenar el campo.
      */
     public GetAiConfigResultDto invoke(GetAiConfigDto getAiConfigDto) {
-        Map<String, Object> config = aiConfigReaderSqliteRepository.getConfig();
-        if (config == null) {
-            config = Primitives.of(
+        Map<String, Object> savedAiConfig = aiConfigReaderSqliteRepository.getConfig();
+        if (savedAiConfig == null) {
+            savedAiConfig = Primitives.of(
                 AiChatKeyEnum.PROVIDER, AiChatConfigEnum.PROVIDER_OPENAI,
                 AiChatKeyEnum.BASE_URL, AiChatConfigEnum.DEFAULT_BASE_URL,
                 AiChatKeyEnum.API_KEY, "",
                 AiChatKeyEnum.MODEL, "",
                 AiChatKeyEnum.MAX_ROWS, AiChatConfigEnum.MAX_ROWS_DEFAULT,
-                AiChatKeyEnum.IS_DATA_CONSENT, false
+                AiChatKeyEnum.IS_DATA_CONSENT, false,
+                AiChatKeyEnum.IS_WRITE_WITHOUT_SESSION_GUARD, false
             );
         }
-        boolean isConfigured = !Primitives.getTrimmedString(config.get(AiChatKeyEnum.API_KEY)).isEmpty()
-            && !Primitives.getTrimmedString(config.get(AiChatKeyEnum.MODEL)).isEmpty();
-        Map<String, Object> result = Primitives.merge(config, Primitives.of(AiChatKeyEnum.IS_CONFIGURED, isConfigured));
-        return GetAiConfigResultDto.fromPrimitives(result);
+        boolean isConfigured = !Primitives.getTrimmedString(savedAiConfig.get(AiChatKeyEnum.API_KEY)).isEmpty()
+            && !Primitives.getTrimmedString(savedAiConfig.get(AiChatKeyEnum.MODEL)).isEmpty();
+        return GetAiConfigResultDto.fromPrimitives(
+            Primitives.merge(savedAiConfig, Primitives.of(AiChatKeyEnum.IS_CONFIGURED, isConfigured))
+        );
     }
 }

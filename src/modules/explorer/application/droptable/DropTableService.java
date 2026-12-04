@@ -2,7 +2,9 @@ package modules.explorer.application.droptable;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Map;
 
+import modules.shared.domain.services.SqlDialect;
 import modules.shared.domain.Primitives;
 
 import static core.config.Global.__;
@@ -12,9 +14,11 @@ import modules.connections.infrastructure.repositories.ConnectionsReaderSqliteRe
 
 import modules.history.application.recordqueryhistory.QueryHistoryTracer;
 
+import modules.explorer.domain.enums.ExplorerKeyEnum;
 import modules.explorer.domain.enums.ExplorerMessageEnum;
 import modules.explorer.domain.services.ProductionChangeChecker;
 import modules.explorer.domain.services.TableDropSqlBuilder;
+import modules.explorer.infrastructure.factories.ExplorerReaderRepositoryFactory;
 import modules.explorer.infrastructure.factories.ExplorerWriterRepositoryFactory;
 import modules.explorer.domain.exceptions.ExplorerException;
 
@@ -27,6 +31,7 @@ public final class DropTableService {
     private final TargetSessionFactory targetSessionFactory;
     private final ConnectionsReaderSqliteRepository connectionsReaderSqliteRepository;
     private final ProductionChangeChecker productionChangeChecker;
+    private final ExplorerReaderRepositoryFactory explorerReaderRepositoryFactory;
     private final ExplorerWriterRepositoryFactory explorerWriterRepositoryFactory;
     private DropTableDto dropTableDto;
 
@@ -34,6 +39,7 @@ public final class DropTableService {
         this.targetSessionFactory = TargetSessionFactory.getInstance();
         this.connectionsReaderSqliteRepository = ConnectionsReaderSqliteRepository.getInstance();
         this.productionChangeChecker = ProductionChangeChecker.getInstance();
+        this.explorerReaderRepositoryFactory = ExplorerReaderRepositoryFactory.getInstance();
         this.explorerWriterRepositoryFactory = ExplorerWriterRepositoryFactory.getInstance();
     }
 
@@ -55,13 +61,25 @@ public final class DropTableService {
         );
 
         String dbEngine = targetSessionFactory.getDbEngine(dropTableDto.getConnectionUuid());
-        String dropSql = TableDropSqlBuilder.getInstance(dbEngine).getDropSql(dropTableDto.getDatabaseName(), dropTableDto.getTableName());
+        String dropSql = TableDropSqlBuilder.getInstance(dbEngine).getDropSql(dropTableDto.getDatabaseName(), dropTableDto.getTableName(), isForeignTable(dbEngine));
         QueryHistoryTracer.getInstance(dropTableDto.getConnectionUuid(), dropTableDto.getDatabaseName()).getTraced(() -> {
             explorerWriterRepositoryFactory.getRepository(dropTableDto.getConnectionUuid(), dropTableDto.getSessionKey())
                 .executeStatements(List.of(dropSql));
             return null;
         });
         return DropTableResultDto.fromPrimitives(Primitives.of("dropSql", dropSql));
+    }
+
+    /**
+     * Solo PostgreSQL tiene tablas foraneas, que piden DROP FOREIGN TABLE: se mira en el catalogo si lo es.
+     */
+    private boolean isForeignTable(String dbEngine) throws SQLException {
+        if (!SqlDialect.PGSQL.equals(dbEngine)) return false;
+        Map<String, Object> tablesAndViews = explorerReaderRepositoryFactory
+            .getRepository(dropTableDto.getConnectionUuid(), dropTableDto.getSessionKey())
+            .getTablesAndViews(dropTableDto.getDatabaseName());
+        return tablesAndViews.get(ExplorerKeyEnum.FOREIGN_TABLES) instanceof List<?> foreignTableNames
+            && foreignTableNames.contains(dropTableDto.getTableName());
     }
 
     /**

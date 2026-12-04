@@ -17,6 +17,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.MultipleSelectionModel;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.TreeItem;
@@ -89,6 +91,8 @@ public final class ConnectionsPanelController extends AbstractFxController {
     private void initialize() {
         connectionsTreeView.setRoot(rootItem);
         connectionsTreeView.setCellFactory(treeView -> new ConnectionsTreeCell(this));
+        // varias filas elegidas: el arbol de cada conexion decide que hace con ellas (p. ej. borrar varias tablas)
+        connectionsTreeView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         // abrir, plegar, cargar o filtrar cambia las filas que se ven: el panel se ajusta al texto mas largo, una vez
         // cuando deja de cambiar (al cargar una BD llegan muchas filas seguidas)
         treeContentWidthDelay.setOnFinished(event -> onTreeContentWidthChanged.accept(getTreeContentWidth()));
@@ -197,7 +201,7 @@ public final class ConnectionsPanelController extends AbstractFxController {
     public void markConnectionOpen(String connectionUuid) {
         openConnectionUuids.add(connectionUuid);
         TreeItem<Object> connectionItem = connectionItemsByUuid.get(connectionUuid);
-        if (connectionItem != null) connectionsTreeView.getSelectionModel().select(connectionItem);
+        if (connectionItem != null) selectOnly(connectionItem);
         connectionsTreeView.refresh();
         onSelectionChanged(getSelectedItem());
     }
@@ -211,7 +215,7 @@ public final class ConnectionsPanelController extends AbstractFxController {
         treeHandlersByUuid.put(connectionUuid, treeHandler);
         treeHandler.setFilters(databaseFilterField.getText(), objectFilterField.getText());
         treeHandler.attach(connectionItem, connectionsTreeView::refresh, status -> setTreeStatus(connectionUuid, status));
-        connectionsTreeView.getSelectionModel().select(connectionItem);
+        selectOnly(connectionItem);
         connectionsTreeView.refresh();
         onSelectionChanged(getSelectedItem());
     }
@@ -287,7 +291,7 @@ public final class ConnectionsPanelController extends AbstractFxController {
         if (connection == null) return;
         String connectionUuid = getConnectionUuid(connection);
         if (!openConnectionUuids.contains(connectionUuid)) return;
-        connectionsTreeView.getSelectionModel().select(connectionItemsByUuid.get(connectionUuid));
+        selectOnly(connectionItemsByUuid.get(connectionUuid));
         onDisconnectConnection.accept(connectionUuid);
     }
 
@@ -355,6 +359,25 @@ public final class ConnectionsPanelController extends AbstractFxController {
         String firstLine = status.lines().findFirst().orElse("");
         treeStatusLabel.setText(firstLine);
         treeStatusLabel.setTooltip(firstLine.equals(status.trim()) ? null : new Tooltip(status));
+    }
+
+    /**
+     * Deja elegida solo esa fila: con la seleccion multiple, select() a secas la suma a las que ya hubiera.
+     */
+    void selectOnly(TreeItem<Object> treeItem) {
+        MultipleSelectionModel<TreeItem<Object>> selectionModel = connectionsTreeView.getSelectionModel();
+        if (treeItem == null) {
+            selectionModel.clearSelection();
+            return;
+        }
+        if (selectionModel.getSelectedItems().size() == 1 && selectionModel.getSelectedItem() == treeItem) return;
+        int row = connectionsTreeView.getRow(treeItem);
+        if (row >= 0) {
+            selectionModel.clearAndSelect(row);
+            return;
+        }
+        selectionModel.clearSelection();
+        selectionModel.select(treeItem);
     }
 
     TreeItem<Object> getSelectedItem() {

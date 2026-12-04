@@ -1,5 +1,7 @@
 package modules.workspace.infrastructure.controllers;
 
+import java.util.List;
+
 import modules.shared.infrastructure.controllers.AbstractFxController;
 
 import modules.query.infrastructure.controllers.ExecuteSqlFileDialogController;
@@ -21,11 +23,11 @@ final class ConnectionDialogsController extends AbstractFxController {
     }
 
     /**
-     * Feature 29: el dialogo de copia de la BD (tableName vacio) o de una tabla a otra BD u otro servidor.
+     * Feature 29: el dialogo de copia de la BD (tableNames vacio) o de unas tablas a otra BD u otro servidor.
      */
-    void openCopyDialog(String databaseName, String tableName) {
+    void openCopyDialog(String databaseName, List<String> tableNames) {
         try {
-            CopyDatabaseDialogController.open(connectionTab.queryTabPane.getScene().getWindow(), connectionTab.connectionUuid, databaseName, tableName, connectionTab.openConnectionUuidsSupplier.get());
+            CopyDatabaseDialogController.open(connectionTab.queryTabPane.getScene().getWindow(), connectionTab.connectionUuid, databaseName, tableNames, connectionTab.openConnectionUuidsSupplier.get());
         }
         catch (RuntimeException e) {
             showError(e);
@@ -33,7 +35,7 @@ final class ConnectionDialogsController extends AbstractFxController {
     }
 
     /**
-     * "Duplicar BD" (MySQL): el dialogo de copia hacia esta misma conexion; al acabar se recargan las BD del arbol.
+     * "Duplicar BD": el dialogo de copia hacia esta misma conexion; al acabar se recargan las BD del arbol.
      */
     void openDuplicateDatabaseDialog(String databaseName) {
         try {

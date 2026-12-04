@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import modules.shared.domain.enums.ExceptionEnum;
 import modules.shared.domain.Primitives;
+import modules.shared.domain.exceptions.InfraException;
 
 import testcase.AbstractTestCase;
 
@@ -301,7 +302,7 @@ final class MysqlIntegrationTest extends AbstractTestCase {
     void testGridChangesRollBackWhenARowIsGone() {
         execute(connectionUuid, QUERY_SESSION, DATABASE, "CREATE TABLE tags (id INT PRIMARY KEY, name VARCHAR(20)); INSERT INTO tags VALUES (1, 'a')", 0, false);
 
-        SQLException rowGone = assertThrows(SQLException.class, () -> applyChanges(connectionUuid, "tags", List.of(
+        InfraException rowGone = assertThrows(InfraException.class, () -> applyChanges(connectionUuid, "tags", List.of(
             change(TableChangeKeyEnum.TYPE_UPDATE, Map.of("id", "1"), Map.of("name", "b")),
             change(TableChangeKeyEnum.TYPE_DELETE, Map.of("id", "99"), Map.of())
         ), false));

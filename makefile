@@ -8,7 +8,7 @@ CURRENT_BRANCH := $(shell git rev-parse --abbrev-ref HEAD)
 .PHONY: help build run test test-mysql mysql-down clean gitpush
 
 # feature 13: el tunel HTTP de SQLyog (el PHP de prj-yog) para make test-mysql; si no esta, sus tests se saltan
-YOG_TUNNEL_DIR ?= $(if $(wildcard ../prj-webyog-tunnel/backend_web),../prj-webyog-tunnel/backend_web,../prj-yog/backend_web)
+YOG_TUNNEL_DIR ?= $(if $(wildcard ../prj-ai-dbs-tunnel/backend_web/index.php),../prj-ai-dbs-tunnel/backend_web,$(if $(wildcard ../prj-webyog-tunnel/backend_web/index.php),../prj-webyog-tunnel/backend_web,../prj-yog/backend_web))
 YOG_TUNNEL_ABS = $(shell cd $(YOG_TUNNEL_DIR) 2>/dev/null && (pwd -W 2>/dev/null || pwd))
 # la carpeta que el tunel ve como /data: su lista de BDs SQLite y el fichero de la clave it/app.sqlite (build/ esta en
 # .gitignore y mvn clean no la borra con el contenedor en marcha)
@@ -47,8 +47,9 @@ test-mysql: ## tests + integracion contra MySQL 8.4 (127.0.0.1:33306), PostgreSQ
     @if [ -n "$(YOG_TUNNEL_ABS)" ]; then \
         docker build -q -t aidbs-test-php-tunnel-all -f tests/docker/tunnel-php.Dockerfile tests/docker >/dev/null; \
         printf '{"it/app.sqlite": "/data/app.sqlite"}\n' > build/sqlite-tunnel/sqlite-databases.json; \
-        docker start aidbs-test-tunnel-all >/dev/null 2>&1 || MSYS_NO_PATHCONV=1 docker run -d --name aidbs-test-tunnel-all --network aidbs-test-net -p 127.0.0.1:38080:8080 -e PHP_CLI_SERVER_WORKERS=4 -e YOG_URL_TOKEN=tok-test-123 -e YOG_ALLOWED_HOSTS=aidbs-test-mysql:3306,aidbs-test-pg:5432,aidbs-test-mssql:1433,aidbs-test-redis:6379,aidbs-test-mongo:27017 -e YOG_SQLITE_PASSWORD=lite-test -e YOG_SQLITE_DATABASES_FILE=/data/sqlite-databases.json -v "$(YOG_TUNNEL_ABS):/app:ro" -v "$(SQLITE_TUNNEL_ABS):/data" -w /app aidbs-test-php-tunnel-all php -S 0.0.0.0:8080 index.php >/dev/null; \
-        until curl -s "http://127.0.0.1:38080/tok-test-123?app" | grep -q TunnelVersion; do sleep 1; done; \
+        docker start aidbs-test-tunnel-all >/dev/null 2>&1 || MSYS_NO_PATHCONV=1 docker run -d --name aidbs-test-tunnel-all --network aidbs-test-net -p 127.0.0.1:38080:8080 -e PHP_CLI_SERVER_WORKERS=4 -e AIDBS_URL_TOKEN=tok-test-123 -e AIDBS_ALLOWED_HOSTS=aidbs-test-mysql:3306,aidbs-test-pg:5432,aidbs-test-mssql:1433,aidbs-test-redis:6379,aidbs-test-mongo:27017 -e AIDBS_SQLITE_PASSWORD=lite-test -e AIDBS_SQLITE_DATABASES_FILE=/data/sqlite-databases.json -v "$(YOG_TUNNEL_ABS):/app:ro" -v "$(SQLITE_TUNNEL_ABS):/data" -w /app aidbs-test-php-tunnel-all php -S 0.0.0.0:8080 index.php >/dev/null; \
+        for i in $$(seq 1 60); do curl -s "http://127.0.0.1:38080/tok-test-123?app" | grep -q TunnelVersion && break; sleep 1; done; \
+        curl -s "http://127.0.0.1:38080/tok-test-123?app" | grep -q TunnelVersion || { echo "el tunel PHP no responde al ping en 60 s: revisa sus variables AIDBS_*"; exit 1; }; \
     else echo "sin tunel PHP en $(YOG_TUNNEL_DIR): los tests del tunel HTTP se saltan"; fi
     AIDBS_TEST_MYSQL=127.0.0.1:33306:root:aidbs-test AIDBS_TEST_PGSQL=127.0.0.1:35432:postgres:aidbs-test AIDBS_TEST_REDIS=127.0.0.1:36379:aidbs-redis AIDBS_TEST_REDIS_FROM_SSH=aidbs-test-redis:6379 AIDBS_TEST_MONGO=127.0.0.1:37017:root:aidbs-mongo AIDBS_TEST_MONGO_FROM_SSH=aidbs-test-mongo:27017 AIDBS_TEST_MSSQL=127.0.0.1:31433:sa:Aidbs-test1 AIDBS_TEST_SSH=127.0.0.1:32222:root:aidbs-ssh:aidbs-test-mysql:3306 $(if $(YOG_TUNNEL_ABS),AIDBS_TEST_HTTP="http://127.0.0.1:38080/tok-test-123|aidbs-test-mysql|3306" AIDBS_TEST_PGSQL_FROM_TUNNEL=aidbs-test-pg:5432 AIDBS_TEST_MSSQL_FROM_TUNNEL=aidbs-test-mssql:1433 AIDBS_TEST_REDIS_FROM_TUNNEL=aidbs-test-redis:6379 AIDBS_TEST_MONGO_FROM_TUNNEL=aidbs-test-mongo:27017 MSYS2_ENV_CONV_EXCL=AIDBS_TEST_SQLITE_TUNNEL AIDBS_TEST_SQLITE_TUNNEL="it/app.sqlite|$(SQLITE_TUNNEL_ABS)|lite-test",) mvn -B test
 

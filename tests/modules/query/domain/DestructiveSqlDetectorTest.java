@@ -42,6 +42,34 @@ final class DestructiveSqlDetectorTest extends AbstractTestCase {
     }
 
     @Test
+    void testWithPrefixBeforeUpdateOrDeleteIsLookedThrough() {
+        assertTrue(destructiveSqlDetector.isDestructive("WITH x AS (SELECT id FROM t) DELETE FROM t"));
+        assertTrue(destructiveSqlDetector.isDestructive("WITH RECURSIVE a AS (SELECT 1), b (n) AS (SELECT n FROM a) UPDATE t SET v = 0"));
+        assertFalse(destructiveSqlDetector.isDestructive("WITH x AS (SELECT id FROM t) DELETE FROM t WHERE id IN (SELECT id FROM x)"));
+        assertFalse(destructiveSqlDetector.isDestructive("WITH x AS (SELECT id FROM t) SELECT * FROM x"));
+    }
+
+    @Test
+    void testOnlyTheWhereOutsideParenthesesCounts() {
+        assertTrue(destructiveSqlDetector.isDestructive("UPDATE t SET a = (SELECT b FROM u WHERE u.id = 1)"));
+        assertTrue(destructiveSqlDetector.isDestructive("DELETE FROM t USING (SELECT id FROM u WHERE u.x = 1) s"));
+        assertFalse(destructiveSqlDetector.isDestructive("UPDATE t SET a = (SELECT b FROM u WHERE u.id = 1) WHERE t.id = 2"));
+    }
+
+    @Test
+    void testAlterTableDropIsDestructive() {
+        assertTrue(destructiveSqlDetector.isDestructive("ALTER TABLE users DROP COLUMN note"));
+        assertTrue(destructiveSqlDetector.isDestructive("alter table users drop constraint fk_user"));
+        assertFalse(destructiveSqlDetector.isDestructive("ALTER TABLE users ADD COLUMN note TEXT"));
+        assertFalse(destructiveSqlDetector.isDestructive("ALTER TABLE users ADD COLUMN note TEXT DEFAULT 'drop'"));
+    }
+
+    @Test
+    void testHashIsAlwaysACommentBecauseTheEngineIsUnknown() {
+        assertTrue(destructiveSqlDetector.isDestructive("DELETE FROM t # WHERE id = 1"));
+    }
+
+    @Test
     void testReadsAndInsertsAreNot() {
         assertFalse(destructiveSqlDetector.isDestructive("SELECT * FROM users"));
         assertFalse(destructiveSqlDetector.isDestructive("INSERT INTO users (id) VALUES (1)"));

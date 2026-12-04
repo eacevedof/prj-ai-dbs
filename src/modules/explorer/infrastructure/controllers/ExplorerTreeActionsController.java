@@ -14,6 +14,7 @@ import static modules.shared.domain.Primitives.getTrimmedString;
 
 import static core.config.Global.__;
 
+import modules.explorer.domain.enums.ExplorerConfigEnum;
 import modules.explorer.domain.enums.ExplorerKeyEnum;
 import modules.explorer.domain.enums.ExplorerMessageEnum;
 import modules.explorer.domain.enums.ExplorerNodeTypeEnum;
@@ -24,17 +25,23 @@ import modules.explorer.domain.services.TableSelectSqlBuilder;
 import modules.explorer.application.alterdatabasename.AlterDatabaseNameDto;
 import modules.explorer.application.dropdatabase.DropDatabaseDto;
 import modules.explorer.application.droptable.DropTableDto;
+import modules.explorer.application.droptables.DropTablesDto;
 import modules.explorer.application.duplicatetable.DuplicateTableDto;
+import modules.explorer.application.emptydatabase.EmptyDatabaseDto;
 import modules.explorer.application.listtablecolumns.ListTableColumnsDto;
 import modules.explorer.application.renametable.RenameTableDto;
 import modules.explorer.application.renametablecolumn.RenameTableColumnDto;
+import modules.explorer.application.truncatetable.TruncateTableDto;
 import modules.explorer.application.alterdatabasename.AlterDatabaseNameService;
 import modules.explorer.application.dropdatabase.DropDatabaseService;
 import modules.explorer.application.droptable.DropTableService;
+import modules.explorer.application.droptables.DropTablesService;
 import modules.explorer.application.duplicatetable.DuplicateTableService;
+import modules.explorer.application.emptydatabase.EmptyDatabaseService;
 import modules.explorer.application.listtablecolumns.ListTableColumnsService;
 import modules.explorer.application.renametable.RenameTableService;
 import modules.explorer.application.renametablecolumn.RenameTableColumnService;
+import modules.explorer.application.truncatetable.TruncateTableService;
 
 /**
  * Lo que hacen los menus y las teclas del arbol de objetos (ExplorerTreeController) sobre la BD o la tabla: crear,
@@ -136,11 +143,11 @@ final class ExplorerTreeActionsController extends AbstractFxController {
         String copyTableName = nameDialogController.askTableName(__("Duplicar tabla"), __("Nombre de la copia de {0}", explorerNode.name()), defaultName);
         if (copyTableName == null) return;
         DuplicateTableDto duplicateTableDto = DuplicateTableDto.fromPrimitives(Primitives.of(
-            "connectionUuid", tree.connectionUuid,
-            "sessionKey", tree.sessionKey,
-            "databaseName", explorerNode.databaseName(),
-            "tableName", explorerNode.name(),
-            "copyTableName", copyTableName
+            ExplorerKeyEnum.CONNECTION_UUID, tree.connectionUuid,
+            ExplorerKeyEnum.SESSION_KEY, tree.sessionKey,
+            ExplorerKeyEnum.DB_NAME, explorerNode.databaseName(),
+            ExplorerKeyEnum.TABLE_NAME, explorerNode.name(),
+            ExplorerKeyEnum.COPY_TABLE_NAME, copyTableName
         ));
         tree.setStatus(__("Duplicando {0}...", explorerNode.name()));
         runInBackground(
@@ -168,12 +175,12 @@ final class ExplorerTreeActionsController extends AbstractFxController {
     private void renameTable(TreeItem<Object> tableItem, ExplorerNode explorerNode, String newTableName, boolean isConfirmed) {
         if (newTableName == null || newTableName.equals(explorerNode.name())) return;
         RenameTableDto renameTableDto = RenameTableDto.fromPrimitives(Primitives.of(
-            "connectionUuid", tree.connectionUuid,
-            "sessionKey", tree.sessionKey,
-            "databaseName", explorerNode.databaseName(),
-            "tableName", explorerNode.name(),
-            "newTableName", newTableName,
-            "isConfirmed", isConfirmed
+            ExplorerKeyEnum.CONNECTION_UUID, tree.connectionUuid,
+            ExplorerKeyEnum.SESSION_KEY, tree.sessionKey,
+            ExplorerKeyEnum.DB_NAME, explorerNode.databaseName(),
+            ExplorerKeyEnum.TABLE_NAME, explorerNode.name(),
+            ExplorerKeyEnum.NEW_TABLE_NAME, newTableName,
+            ExplorerKeyEnum.IS_CONFIRMED, isConfirmed
         ));
         tree.setStatus(__("Renombrando {0}...", explorerNode.name()));
         runInBackground(
@@ -208,13 +215,13 @@ final class ExplorerTreeActionsController extends AbstractFxController {
         );
         if (askedName == null || askedName.equals(explorerNode.name())) return;
         RenameTableColumnDto renameTableColumnDto = RenameTableColumnDto.fromPrimitives(Primitives.of(
-            "connectionUuid", tree.connectionUuid,
-            "sessionKey", tree.sessionKey,
-            "databaseName", explorerNode.databaseName(),
-            "tableName", tableNode.name(),
-            "columnName", explorerNode.name(),
-            "newColumnName", askedName,
-            "isConfirmed", isConfirmed
+            ExplorerKeyEnum.CONNECTION_UUID, tree.connectionUuid,
+            ExplorerKeyEnum.SESSION_KEY, tree.sessionKey,
+            ExplorerKeyEnum.DB_NAME, explorerNode.databaseName(),
+            ExplorerKeyEnum.TABLE_NAME, tableNode.name(),
+            ExplorerKeyEnum.OLD_COLUMN_NAME, explorerNode.name(),
+            ExplorerKeyEnum.NEW_COLUMN_NAME, askedName,
+            ExplorerKeyEnum.IS_CONFIRMED, isConfirmed
         ));
         tree.setStatus(__("Renombrando {0}...", explorerNode.name()));
         runInBackground(
@@ -249,11 +256,11 @@ final class ExplorerTreeActionsController extends AbstractFxController {
 
     private void runDropTable(TreeItem<Object> tableItem, ExplorerNode explorerNode, boolean isConfirmed) {
         DropTableDto dropTableDto = DropTableDto.fromPrimitives(Primitives.of(
-            "connectionUuid", tree.connectionUuid,
-            "sessionKey", tree.sessionKey,
-            "databaseName", explorerNode.databaseName(),
-            "tableName", explorerNode.name(),
-            "isConfirmed", isConfirmed
+            ExplorerKeyEnum.CONNECTION_UUID, tree.connectionUuid,
+            ExplorerKeyEnum.SESSION_KEY, tree.sessionKey,
+            ExplorerKeyEnum.DB_NAME, explorerNode.databaseName(),
+            ExplorerKeyEnum.TABLE_NAME, explorerNode.name(),
+            ExplorerKeyEnum.IS_CONFIRMED, isConfirmed
         ));
         tree.setStatus(__("Eliminando {0}...", explorerNode.name()));
         runInBackground(
@@ -276,6 +283,104 @@ final class ExplorerTreeActionsController extends AbstractFxController {
     }
 
     /**
+     * "Eliminar tabla" con una o varias tablas elegidas (todas de la misma BD): una sola va por dropTable; varias, con
+     * una unica pregunta que las lista (No por defecto) y, en una conexion de produccion (428), escribiendo el nombre de
+     * la BD. Al acabar recarga la BD y deja el arbol como estaba.
+     */
+    void dropTables(List<TreeItem<Object>> tableItems) {
+        if (tableItems.isEmpty()) return;
+        TreeItem<Object> firstTableItem = tableItems.getFirst();
+        if (tableItems.size() == 1) {
+            dropTable(firstTableItem, ExplorerNode.from(firstTableItem));
+            return;
+        }
+        String databaseName = ExplorerNode.from(firstTableItem).databaseName();
+        List<String> tableNames = new ArrayList<>();
+        for (TreeItem<Object> tableItem : tableItems) tableNames.add(ExplorerNode.from(tableItem).name());
+        if (!isDeleteConfirmed(__(
+            "¿Eliminar estas {0} tablas de {1}? Se borran también sus datos y no se puede deshacer.\n\n{2}",
+            tableNames.size(), databaseName, getNamesPreview(tableNames)
+        ))) {
+            return;
+        }
+        runDropTables(firstTableItem, databaseName, tableNames, false);
+    }
+
+    private void runDropTables(TreeItem<Object> tableItem, String databaseName, List<String> tableNames, boolean isConfirmed) {
+        DropTablesDto dropTablesDto = DropTablesDto.fromPrimitives(Primitives.of(
+            ExplorerKeyEnum.CONNECTION_UUID, tree.connectionUuid,
+            ExplorerKeyEnum.SESSION_KEY, tree.sessionKey,
+            ExplorerKeyEnum.DB_NAME, databaseName,
+            ExplorerKeyEnum.TABLE_NAMES, tableNames,
+            ExplorerKeyEnum.IS_CONFIRMED, isConfirmed
+        ));
+        tree.setStatus(__("Eliminando {0} tablas...", tableNames.size()));
+        runInBackground(
+            () -> DropTablesService.getInstance().invoke(dropTablesDto).getDroppedTables(),
+            droppedTables -> {
+                tree.setStatus(__("Tablas eliminadas: {0}", droppedTables));
+                treeLoader.reloadKeepingView(treeLoader.getDatabaseItem(tableItem), ExplorerNodeTypeEnum.TABLE, "");
+            },
+            throwable -> {
+                if (isPreconditionRequired(throwable)) {
+                    tree.setStatus("");
+                    if (nameDialogController.isNameTyped(__("Eliminar tablas..."), throwable.getMessage(), databaseName)) runDropTables(tableItem, databaseName, tableNames, true);
+                    return;
+                }
+                tree.setStatus(getErrorMessage(throwable));
+                showError(throwable);
+                // en SQLite (una sentencia por tabla) pueden haberse borrado algunas antes del fallo
+                treeLoader.reloadKeepingView(treeLoader.getDatabaseItem(tableItem), ExplorerNodeTypeEnum.TABLE, "");
+            },
+            "drop-tables"
+        );
+    }
+
+    /**
+     * Los nombres uno por linea; si son muchos, los primeros y cuantos quedan (el dialogo no crece sin limite).
+     */
+    private String getNamesPreview(List<String> names) {
+        if (names.size() <= ExplorerConfigEnum.NAMES_PREVIEW_LIMIT) return String.join("\n", names);
+        return String.join("\n", names.subList(0, ExplorerConfigEnum.NAMES_PREVIEW_LIMIT)) + "\n" + __("... y {0} más", names.size() - ExplorerConfigEnum.NAMES_PREVIEW_LIMIT);
+    }
+
+    /**
+     * "Vaciar tabla": TRUNCATE. Se pregunta con No por defecto; en una conexion de produccion (428 del servicio) ademas
+     * hay que escribir el nombre de la tabla. La tabla sigue en el arbol: no hace falta recargarlo.
+     */
+    void truncateTable(ExplorerNode explorerNode) {
+        if (!isDeleteConfirmed(__("¿Vaciar la tabla {0} de {1}? Se borran todas sus filas y no se puede deshacer.", explorerNode.name(), explorerNode.databaseName()))) {
+            return;
+        }
+        runTruncateTable(explorerNode, false);
+    }
+
+    private void runTruncateTable(ExplorerNode explorerNode, boolean isConfirmed) {
+        TruncateTableDto truncateTableDto = TruncateTableDto.fromPrimitives(Primitives.of(
+            ExplorerKeyEnum.CONNECTION_UUID, tree.connectionUuid,
+            ExplorerKeyEnum.SESSION_KEY, tree.sessionKey,
+            ExplorerKeyEnum.DB_NAME, explorerNode.databaseName(),
+            ExplorerKeyEnum.TABLE_NAME, explorerNode.name(),
+            ExplorerKeyEnum.IS_CONFIRMED, isConfirmed
+        ));
+        tree.setStatus(__("Vaciando {0}...", explorerNode.name()));
+        runInBackground(
+            () -> TruncateTableService.getInstance().invoke(truncateTableDto),
+            truncateTableResultDto -> tree.setStatus(__("Tabla vaciada: {0}", explorerNode.name())),
+            throwable -> {
+                if (isPreconditionRequired(throwable)) {
+                    tree.setStatus("");
+                    if (nameDialogController.isNameTyped(__("Vaciar tabla (TRUNCATE)..."), throwable.getMessage(), explorerNode.name())) runTruncateTable(explorerNode, true);
+                    return;
+                }
+                tree.setStatus(getErrorMessage(throwable));
+                showError(throwable);
+            },
+            "truncate-table"
+        );
+    }
+
+    /**
      * "Eliminar BD": siempre hay que escribir su nombre; en produccion (428 del servicio) otra vez, con el aviso. Al acabar
      * recarga las BD; si era la activa, se queda sin BD activa.
      */
@@ -287,10 +392,10 @@ final class ExplorerTreeActionsController extends AbstractFxController {
 
     private void runDropDatabase(ExplorerNode explorerNode, boolean isConfirmed) {
         DropDatabaseDto dropDatabaseDto = DropDatabaseDto.fromPrimitives(Primitives.of(
-            "connectionUuid", tree.connectionUuid,
-            "sessionKey", tree.sessionKey,
-            "databaseName", explorerNode.databaseName(),
-            "isConfirmed", isConfirmed
+            ExplorerKeyEnum.CONNECTION_UUID, tree.connectionUuid,
+            ExplorerKeyEnum.SESSION_KEY, tree.sessionKey,
+            ExplorerKeyEnum.DB_NAME, explorerNode.databaseName(),
+            ExplorerKeyEnum.IS_CONFIRMED, isConfirmed
         ));
         tree.setStatus(__("Eliminando {0}...", explorerNode.databaseName()));
         runInBackground(
@@ -310,6 +415,48 @@ final class ExplorerTreeActionsController extends AbstractFxController {
                 showError(throwable);
             },
             "drop-database"
+        );
+    }
+
+    /**
+     * "Vaciar BD": se eliminan todas sus tablas y vistas y la BD se queda. Siempre hay que escribir su nombre; en
+     * produccion (428 del servicio) otra vez, con el aviso. Al acabar recarga la BD como estaba.
+     */
+    void emptyDatabase(TreeItem<Object> databaseItem, ExplorerNode explorerNode) {
+        String warning = __("Se eliminan todas las tablas y vistas de la BD {0} con sus datos; la BD se queda vacía. No se puede deshacer.", explorerNode.databaseName());
+        if (!nameDialogController.isNameTyped(__("Vaciar BD..."), warning, explorerNode.databaseName())) return;
+        runEmptyDatabase(databaseItem, explorerNode, false);
+    }
+
+    private void runEmptyDatabase(TreeItem<Object> databaseItem, ExplorerNode explorerNode, boolean isConfirmed) {
+        EmptyDatabaseDto emptyDatabaseDto = EmptyDatabaseDto.fromPrimitives(Primitives.of(
+            ExplorerKeyEnum.CONNECTION_UUID, tree.connectionUuid,
+            ExplorerKeyEnum.SESSION_KEY, tree.sessionKey,
+            ExplorerKeyEnum.DB_NAME, explorerNode.databaseName(),
+            ExplorerKeyEnum.IS_CONFIRMED, isConfirmed
+        ));
+        tree.setStatus(__("Vaciando {0}...", explorerNode.databaseName()));
+        runInBackground(
+            () -> EmptyDatabaseService.getInstance().invoke(emptyDatabaseDto),
+            emptyDatabaseResultDto -> {
+                tree.setStatus(__(
+                    "BD vaciada: {0} ({1} tablas y {2} vistas eliminadas)",
+                    explorerNode.databaseName(), emptyDatabaseResultDto.getDroppedTables(), emptyDatabaseResultDto.getDroppedViews()
+                ));
+                treeLoader.reloadKeepingView(databaseItem, ExplorerNodeTypeEnum.DATABASE, "");
+            },
+            throwable -> {
+                if (isPreconditionRequired(throwable)) {
+                    tree.setStatus("");
+                    if (nameDialogController.isNameTyped(__("Vaciar BD..."), throwable.getMessage(), explorerNode.databaseName())) runEmptyDatabase(databaseItem, explorerNode, true);
+                    return;
+                }
+                tree.setStatus(getErrorMessage(throwable));
+                showError(throwable);
+                // puede haberse borrado una parte (las vistas, o algunas tablas en SQLite) antes del fallo
+                treeLoader.reloadKeepingView(databaseItem, ExplorerNodeTypeEnum.DATABASE, "");
+            },
+            "empty-database"
         );
     }
 
@@ -335,11 +482,11 @@ final class ExplorerTreeActionsController extends AbstractFxController {
 
     private void runRenameDatabase(ExplorerNode explorerNode, String newDatabaseName, boolean isConfirmed) {
         AlterDatabaseNameDto alterDatabaseNameDto = AlterDatabaseNameDto.fromPrimitives(Primitives.of(
-            "connectionUuid", tree.connectionUuid,
-            "sessionKey", tree.sessionKey,
-            "databaseName", explorerNode.databaseName(),
-            "newDatabaseName", newDatabaseName,
-            "isConfirmed", isConfirmed
+            ExplorerKeyEnum.CONNECTION_UUID, tree.connectionUuid,
+            ExplorerKeyEnum.SESSION_KEY, tree.sessionKey,
+            ExplorerKeyEnum.DB_NAME, explorerNode.databaseName(),
+            ExplorerKeyEnum.NEW_DATABASE_NAME, newDatabaseName,
+            ExplorerKeyEnum.IS_CONFIRMED, isConfirmed
         ));
         tree.setStatus(__("Renombrando {0}...", explorerNode.databaseName()));
         runInBackground(
@@ -367,10 +514,10 @@ final class ExplorerTreeActionsController extends AbstractFxController {
      */
     void executeColumnsSelect(ExplorerNode explorerNode) {
         ListTableColumnsDto listTableColumnsDto = ListTableColumnsDto.fromPrimitives(Primitives.of(
-            "connectionUuid", tree.connectionUuid,
-            "sessionKey", tree.sessionKey,
-            "databaseName", explorerNode.databaseName(),
-            "tableName", explorerNode.name()
+            ExplorerKeyEnum.CONNECTION_UUID, tree.connectionUuid,
+            ExplorerKeyEnum.SESSION_KEY, tree.sessionKey,
+            ExplorerKeyEnum.DB_NAME, explorerNode.databaseName(),
+            ExplorerKeyEnum.TABLE_NAME, explorerNode.name()
         ));
         TableSelectSqlBuilder tableSelectSqlBuilder = TableSelectSqlBuilder.getInstance(tree.dbEngine);
         runInBackground(

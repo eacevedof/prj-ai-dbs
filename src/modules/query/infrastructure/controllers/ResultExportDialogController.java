@@ -32,6 +32,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
+import modules.shared.domain.enums.SharedStyleEnum;
 import modules.shared.domain.Primitives;
 import modules.shared.infrastructure.components.files.FolderOpenerComponent;
 import modules.shared.infrastructure.components.theme.ThemeComponent;
@@ -60,7 +61,7 @@ public final class ResultExportDialogController extends AbstractFxController {
 
     private static final String STYLE_MESSAGE_OK = "form-message-ok";
     private static final String PATH_DIALOG = "/modules/query/infrastructure/views/result-export-dialog.fxml";
-    private static final String STYLE_MESSAGE_ERROR = "form-message-error";
+    private static final String STYLE_MESSAGE_ERROR = SharedStyleEnum.FORM_MESSAGE_ERROR;
 
     private final ResultExportChoicesComponent resultExportChoicesComponent = ResultExportChoicesComponent.getInstance();
     private final ResultExportFormatter resultExportFormatter = ResultExportFormatter.getInstance();

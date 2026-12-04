@@ -10,6 +10,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
+import modules.shared.domain.enums.SharedStyleEnum;
 import static modules.shared.domain.Primitives.getBool;
 import static modules.shared.domain.Primitives.getTrimmedString;
 
@@ -41,7 +42,7 @@ final class CopyTargetConnectionCell extends ListCell<Map<String, Object>> {
         graphic.setAlignment(Pos.CENTER_LEFT);
         if (getBool(connection.get(ConnectionsKeyEnum.IS_PRODUCTION))) {
             Label productionLabel = new Label(__("PROD"));
-            productionLabel.getStyleClass().add("production-badge");
+            productionLabel.getStyleClass().add(SharedStyleEnum.PRODUCTION_BADGE);
             graphic.getChildren().add(productionLabel);
         }
         // el nombre como texto de la celda (no un Label dentro): asi toma el color de la lista y del boton

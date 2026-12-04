@@ -375,3 +375,6 @@ msgstr "Evento"
 
 msgid "La BD {0} no existe en el destino: se creará el fichero {0}.sqlite junto al de la conexión."
 msgstr "La BD {0} no existe en el destino: se creará el fichero {0}.sqlite junto al de la conexión."
+
+msgid "Copiar tablas a otro servidor/BD"
+msgstr "Copiar tablas a otro servidor/BD"

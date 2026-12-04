@@ -7,7 +7,8 @@ import static core.config.Global.__;
 
 import modules.aichat.domain.enums.AiChatConfigEnum;
 import modules.aichat.domain.enums.AiChatMessageEnum;
-import modules.aichat.domain.services.AiBaseUrlNormalizer;
+import modules.aichat.domain.services.AiApiKeyValidator;
+import modules.aichat.domain.services.NormalizeBaseUrlService;
 import modules.aichat.infrastructure.repositories.AiConfigWriterSqliteRepository;
 import modules.aichat.domain.exceptions.AiChatException;
 
@@ -16,11 +17,15 @@ import modules.aichat.domain.exceptions.AiChatException;
  */
 public final class SaveAiConfigService {
 
+    private final NormalizeBaseUrlService normalizeBaseUrlService;
+    private final AiApiKeyValidator aiApiKeyValidator;
     private final AiConfigWriterSqliteRepository aiConfigWriterSqliteRepository;
     private final DateTimer dateTimer;
     private SaveAiConfigDto saveAiConfigDto;
 
     private SaveAiConfigService() {
+        this.aiApiKeyValidator = AiApiKeyValidator.getInstance();
+        this.normalizeBaseUrlService = NormalizeBaseUrlService.getInstance();
         this.aiConfigWriterSqliteRepository = AiConfigWriterSqliteRepository.getInstance();
         this.dateTimer = DateTimer.getInstance();
     }
@@ -37,10 +42,11 @@ public final class SaveAiConfigService {
         failIfWrongInput();
 
         aiConfigWriterSqliteRepository.upsertConfig(
-            AiBaseUrlNormalizer.normalize(saveAiConfigDto.getBaseUrl()),
+            normalizeBaseUrlService.getNormalizedBaseUrl(saveAiConfigDto.getBaseUrl()),
             saveAiConfigDto.getApiKey(),
             saveAiConfigDto.getModel(),
             saveAiConfigDto.getMaxRows(),
+            saveAiConfigDto.isWriteWithoutSessionGuard(),
             dateTimer.getNowDt()
         );
         return SaveAiConfigResultDto.fromPrimitives(Primitives.of());
@@ -50,7 +56,10 @@ public final class SaveAiConfigService {
      * @throws AiChatException
      */
     private void failIfWrongInput() {
-        if (!AiBaseUrlNormalizer.isValid(AiBaseUrlNormalizer.normalize(saveAiConfigDto.getBaseUrl()))) {
+        if (!aiApiKeyValidator.isValid(saveAiConfigDto.getApiKey())) {
+            throw AiChatException.badRequestCustom(__(AiChatMessageEnum.INVALID_API_KEY_CHARS));
+        }
+        if (!normalizeBaseUrlService.isValid(normalizeBaseUrlService.getNormalizedBaseUrl(saveAiConfigDto.getBaseUrl()))) {
             throw AiChatException.badRequestCustom(__(AiChatMessageEnum.INVALID_BASE_URL));
         }
         if (saveAiConfigDto.getMaxRows() < AiChatConfigEnum.MAX_ROWS_MIN || saveAiConfigDto.getMaxRows() > AiChatConfigEnum.MAX_ROWS_MAX) {

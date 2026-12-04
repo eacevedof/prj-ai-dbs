@@ -15,15 +15,18 @@ import modules.shared.domain.services.SqlIdentifierQuoter;
  */
 public final class DatabaseRenameSqlBuilder {
 
-    private static final String MSSQL_MASTER = "master";
     // el tope de PostgreSQL (63 bytes); SQL Server admite mas, pero un nombre comun vale para los dos
     private static final Pattern DATABASE_NAME_PATTERN = Pattern.compile("[A-Za-z0-9_$-]{1,63}");
 
     private final String dbEngine;
+    private final SqlDialect sqlDialect;
     private final SqlIdentifierQuoter sqlIdentifierQuoter;
+    private final MssqlScriptBuilder mssqlScriptBuilder;
 
     private DatabaseRenameSqlBuilder(String dbEngine) {
+        this.mssqlScriptBuilder = MssqlScriptBuilder.getInstance();
         this.dbEngine = dbEngine;
+        this.sqlDialect = SqlDialect.getInstance(dbEngine);
         this.sqlIdentifierQuoter = SqlIdentifierQuoter.getInstance(dbEngine);
     }
 
@@ -48,10 +51,9 @@ public final class DatabaseRenameSqlBuilder {
         return switch (dbEngine) {
             case SqlDialect.PGSQL -> List.of("ALTER SCHEMA " + quotedName + " RENAME TO " + quotedNewName);
             case SqlDialect.MSSQL -> List.of(
-                "USE " + sqlIdentifierQuoter.getQuoted(MSSQL_MASTER),
+                sqlDialect.getUseMasterSql(),
                 "ALTER DATABASE " + quotedName + " SET SINGLE_USER WITH ROLLBACK IMMEDIATE",
-                "BEGIN TRY ALTER DATABASE " + quotedName + " MODIFY NAME = " + quotedNewName + "; END TRY "
-                    + "BEGIN CATCH ALTER DATABASE " + quotedName + " SET MULTI_USER; THROW; END CATCH",
+                mssqlScriptBuilder.getGuardedByMultiUser(quotedName, "ALTER DATABASE " + quotedName + " MODIFY NAME = " + quotedNewName),
                 "ALTER DATABASE " + quotedNewName + " SET MULTI_USER"
             );
             default -> List.of();

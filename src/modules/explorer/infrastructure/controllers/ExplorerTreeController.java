@@ -1,5 +1,6 @@
 package modules.explorer.infrastructure.controllers;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -53,7 +54,7 @@ public final class ExplorerTreeController implements ConnectionTreeHandler {
     Consumer<String> onExecuteInNewTab = sql -> { };
     BiConsumer<String, String> onShowTableInfo = (databaseName, tableName) -> { };
     BiConsumer<String, String> onShowTableData = (databaseName, tableName) -> { };
-    BiConsumer<String, String> onCopyToOtherDatabase = (databaseName, tableName) -> { };
+    BiConsumer<String, List<String>> onCopyToOtherDatabase = (databaseName, tableNames) -> { };
     Consumer<String> onExportSqlDump = databaseName -> { };
     Consumer<String> onRenameDatabase = databaseName -> { };
     Consumer<String> onDuplicateDatabase = databaseName -> { };
@@ -115,10 +116,10 @@ public final class ExplorerTreeController implements ConnectionTreeHandler {
     }
 
     /**
-     * Feature 29, "Copiar BD/tabla a otro servidor/BD" (bd, tabla; tabla vacia = la BD entera): la pestaña de conexion
-     * abre el dialogo de copia. Solo en MySQL/MariaDB.
+     * Feature 29, "Copiar BD/tablas a otro servidor/BD" (bd, tablas; sin tablas = la BD entera): la pestaña de conexion
+     * abre el dialogo de copia.
      */
-    public void setOnCopyToOtherDatabase(BiConsumer<String, String> onCopyToOtherDatabase) {
+    public void setOnCopyToOtherDatabase(BiConsumer<String, List<String>> onCopyToOtherDatabase) {
         this.onCopyToOtherDatabase = onCopyToOtherDatabase;
     }
 
@@ -137,7 +138,7 @@ public final class ExplorerTreeController implements ConnectionTreeHandler {
     }
 
     /**
-     * "Duplicar BD..." del menu de la BD (MySQL): la copia en el mismo servidor; lo abre la pestaña de conexion, que
+     * "Duplicar BD..." del menu de la BD (cualquier motor SQL): la copia en el mismo servidor; lo abre la pestaña de conexion, que
      * tiene el dialogo de copia.
      */
     public void setOnDuplicateDatabase(Consumer<String> onDuplicateDatabase) {
@@ -249,10 +250,11 @@ public final class ExplorerTreeController implements ConnectionTreeHandler {
             return;
         }
         ExplorerNode explorerNode = ExplorerNode.from(treeItem);
-        // Supr sobre una tabla = "Eliminar tabla...": misma confirmacion (No por defecto, nombre en produccion)
+        // Supr sobre una tabla = "Eliminar tabla...": misma confirmacion (No por defecto, nombre en produccion); con
+        // varias tablas elegidas, todas
         if (keyEvent.getCode() == KeyCode.DELETE) {
             if (explorerNode != null && ExplorerNodeTypeEnum.TABLE.equals(explorerNode.type())) {
-                treeActions.dropTable(treeItem, explorerNode);
+                treeActions.dropTables(getSelectedTableItems(treeItem));
                 keyEvent.consume();
             }
             return;
@@ -295,6 +297,40 @@ public final class ExplorerTreeController implements ConnectionTreeHandler {
     @Override
     public void createDatabase(String connectionName) {
         treeActions.createDatabase(connectionName);
+    }
+
+    /**
+     * Las tablas elegidas a la vez (Ctrl o Mayus + clic) de la misma BD que tableItem, en el orden del arbol, si
+     * tableItem es una de ellas y hay mas de una; si no, solo tableItem. Lo que no es una tabla, lo de otra BD y lo de
+     * otra conexion no cuenta.
+     */
+    List<TreeItem<Object>> getSelectedTableItems(TreeItem<Object> tableItem) {
+        ExplorerNode tableNode = ExplorerNode.from(tableItem);
+        if (treeView == null || tableNode == null) return List.of(tableItem);
+        List<TreeItem<Object>> selectedTableItems = new ArrayList<>();
+        for (TreeItem<Object> selectedItem : treeView.getSelectionModel().getSelectedItems()) {
+            ExplorerNode selectedNode = ExplorerNode.from(selectedItem);
+            if (selectedNode == null || !ExplorerNodeTypeEnum.TABLE.equals(selectedNode.type())) continue;
+            if (!selectedNode.databaseName().equals(tableNode.databaseName())) continue;
+            TreeItem<Object> databaseItem = treeLoader.getDatabaseItem(selectedItem);
+            if (databaseItem == null || databaseItem.getParent() != rootItem) continue;
+            selectedTableItems.add(selectedItem);
+        }
+        if (selectedTableItems.size() < 2 || !selectedTableItems.contains(tableItem)) return List.of(tableItem);
+        return selectedTableItems;
+    }
+
+    /**
+     * Los nombres de las tablas de esas filas (las de una carpeta o las elegidas), en su orden. Los nodos que no son
+     * tablas (Cargando..., Error) no cuentan: con su nombre vacio la lista significaria "la BD entera".
+     */
+    List<String> getTableNames(List<TreeItem<Object>> treeItems) {
+        List<String> tableNames = new ArrayList<>();
+        for (TreeItem<Object> treeItem : treeItems) {
+            ExplorerNode explorerNode = ExplorerNode.from(treeItem);
+            if (explorerNode != null && ExplorerNodeTypeEnum.TABLE.equals(explorerNode.type())) tableNames.add(explorerNode.name());
+        }
+        return tableNames;
     }
 
     void setStatus(String status) {

@@ -13,6 +13,7 @@ import modules.connections.infrastructure.repositories.ConnectionsReaderSqliteRe
 
 import modules.history.application.recordqueryhistory.QueryHistoryTracer;
 
+import modules.explorer.domain.enums.ExplorerKeyEnum;
 import modules.explorer.domain.enums.ExplorerMessageEnum;
 import modules.explorer.domain.services.ProductionChangeChecker;
 import modules.explorer.domain.services.TableNameValidator;
@@ -67,7 +68,7 @@ public final class RenameTableService {
             return null;
         });
         return RenameTableResultDto.fromPrimitives(Primitives.of(
-            "newTableName", newTableName,
+            ExplorerKeyEnum.NEW_TABLE_NAME, newTableName,
             "renameSql", renameSql
         ));
     }
@@ -111,7 +112,7 @@ public final class RenameTableService {
             throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.FIELD_IS_REQUIRED_X, "tableName"));
         }
         if (renameTableDto.getNewTableName().isEmpty()) {
-            throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.FIELD_IS_REQUIRED_X, "newTableName"));
+            throw ExplorerException.badRequestCustom(__(ExplorerMessageEnum.FIELD_IS_REQUIRED_X, ExplorerKeyEnum.NEW_TABLE_NAME));
         }
     }
 }

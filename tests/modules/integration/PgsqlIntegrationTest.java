@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import modules.shared.domain.Primitives;
+import modules.shared.domain.exceptions.InfraException;
 
 import testcase.AbstractTestCase;
 
@@ -214,7 +215,7 @@ final class PgsqlIntegrationTest extends AbstractTestCase {
             change(TableChangeKeyEnum.TYPE_INSERT, Map.of(), Map.of()),
             change(TableChangeKeyEnum.TYPE_INSERT, Map.of(), Map.of("id", "50", "txt", "con id"))
         ));
-        SQLException rowGone = assertThrows(SQLException.class, () -> applyChanges(connectionUuid, "ctab-pg:data-1", "notes", List.of(
+        InfraException rowGone = assertThrows(InfraException.class, () -> applyChanges(connectionUuid, "ctab-pg:data-1", "notes", List.of(
             change(TableChangeKeyEnum.TYPE_UPDATE, Map.of("id", "2"), Map.of("txt", "changed")),
             change(TableChangeKeyEnum.TYPE_DELETE, Map.of("id", "99"), Map.of())
         )));

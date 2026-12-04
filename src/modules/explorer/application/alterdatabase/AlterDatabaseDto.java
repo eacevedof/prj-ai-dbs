@@ -5,8 +5,10 @@ import java.util.Map;
 import static modules.shared.domain.Primitives.getBool;
 import static modules.shared.domain.Primitives.getTrimmedString;
 
+import modules.explorer.domain.enums.ExplorerKeyEnum;
+
 /**
- * Guardar el "Alter Database": la BD como estaba al abrir el dialogo ("original") y como queda ("edited"), y si ya se
+ * Guardar el "Alter Database": la BD como estaba al abrir el dialogo (ExplorerKeyEnum.ORIGINAL) y como queda (ExplorerKeyEnum.EDITED), y si ya se
  * confirmo produccion.
  */
 public final class AlterDatabaseDto {
@@ -18,11 +20,11 @@ public final class AlterDatabaseDto {
     private final boolean isConfirmed;
 
     private AlterDatabaseDto(Map<String, Object> primitives) {
-        this.connectionUuid = getTrimmedString(primitives.get("connectionUuid"));
-        this.sessionKey = getTrimmedString(primitives.get("sessionKey"));
-        this.original = getMap(primitives.get("original"));
-        this.edited = getMap(primitives.get("edited"));
-        this.isConfirmed = getBool(primitives.get("isConfirmed"));
+        this.connectionUuid = getTrimmedString(primitives.get(ExplorerKeyEnum.CONNECTION_UUID));
+        this.sessionKey = getTrimmedString(primitives.get(ExplorerKeyEnum.SESSION_KEY));
+        this.original = getMap(primitives.get(ExplorerKeyEnum.ORIGINAL));
+        this.edited = getMap(primitives.get(ExplorerKeyEnum.EDITED));
+        this.isConfirmed = getBool(primitives.get(ExplorerKeyEnum.IS_CONFIRMED));
     }
 
     public static AlterDatabaseDto fromPrimitives(Map<String, Object> primitives) {
@@ -30,7 +32,7 @@ public final class AlterDatabaseDto {
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> getMap(Object value) {
+    private Map<String, Object> getMap(Object value) {
         return value instanceof Map<?, ?> map ? (Map<String, Object>) map : Map.of();
     }
 

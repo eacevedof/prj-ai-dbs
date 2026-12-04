@@ -5,6 +5,8 @@ import java.util.Map;
 import static modules.shared.domain.Primitives.getBool;
 import static modules.shared.domain.Primitives.getTrimmedString;
 
+import modules.explorer.domain.enums.ExplorerKeyEnum;
+
 public final class RenameTableColumnDto {
 
     private final String connectionUuid;
@@ -20,8 +22,8 @@ public final class RenameTableColumnDto {
         this.sessionKey = getTrimmedString(primitives.get("sessionKey"));
         this.databaseName = getTrimmedString(primitives.get("databaseName"));
         this.tableName = getTrimmedString(primitives.get("tableName"));
-        this.columnName = getTrimmedString(primitives.get("columnName"));
-        this.newColumnName = getTrimmedString(primitives.get("newColumnName"));
+        this.columnName = getTrimmedString(primitives.get(ExplorerKeyEnum.OLD_COLUMN_NAME));
+        this.newColumnName = getTrimmedString(primitives.get(ExplorerKeyEnum.NEW_COLUMN_NAME));
         this.isConfirmed = getBool(primitives.get("isConfirmed"));
     }
 

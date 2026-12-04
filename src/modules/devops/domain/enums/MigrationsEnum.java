@@ -17,7 +17,8 @@ public final class MigrationsEnum {
         "20261126150000-create-workspace-state-tables.sql",
         "20261127130000-create-files-tables-table.sql",
         "20261128160000-add-sheet-name-to-files-tables.sql",
-        "20261129120000-create-ai-config-table.sql"
+        "20261129120000-create-ai-config-table.sql",
+        "20261203120000-add-write-without-session-guard-to-ai-config.sql"
     );
 
     private MigrationsEnum() {

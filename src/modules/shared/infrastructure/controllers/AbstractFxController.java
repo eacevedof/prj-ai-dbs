@@ -27,9 +27,11 @@ import static core.config.Global.__;
 
 import modules.shared.domain.enums.ExceptionEnum;
 import modules.shared.domain.enums.SharedMessageEnum;
+import modules.shared.domain.enums.SharedStyleEnum;
 import modules.shared.domain.services.SqlErrorCode;
 import modules.shared.infrastructure.components.files.FolderOpenerComponent;
 import modules.shared.infrastructure.components.theme.ThemeComponent;
+import modules.shared.domain.exceptions.InfraException;
 import modules.shared.domain.exceptions.InterfaceException;
 
 /**
@@ -41,12 +43,12 @@ import modules.shared.domain.exceptions.InterfaceException;
  */
 public abstract class AbstractFxController {
 
-    // la clase CSS de todo aviso de produccion: cabecera en rojo (styles.css y dark.css)
-    private static final String STYLE_PRODUCTION_ALERT = "production-alert";
-
     protected String getErrorMessage(Throwable throwable) {
         if (throwable instanceof InterfaceException) {
             return throwable.getMessage();
+        }
+        if (throwable instanceof InfraException infraException && infraException.getCause() instanceof SQLException) {
+            return getErrorMessage(infraException.getCause());
         }
         if (throwable instanceof SQLException sqlException) {
             return __(SharedMessageEnum.SQL_ERROR_X_X, SqlErrorCode.getInstance().getCode(sqlException), sqlException.getMessage());
@@ -166,7 +168,7 @@ public abstract class AbstractFxController {
         alert.setHeaderText(headerText);
         ((Button) alert.getDialogPane().lookupButton(executeButtonType)).setDefaultButton(false);
         ((Button) alert.getDialogPane().lookupButton(ButtonType.CANCEL)).setDefaultButton(true);
-        alert.getDialogPane().getStyleClass().add(STYLE_PRODUCTION_ALERT);
+        alert.getDialogPane().getStyleClass().add(SharedStyleEnum.PRODUCTION_ALERT);
         return alert.showAndWait().filter(executeButtonType::equals).isPresent();
     }
 

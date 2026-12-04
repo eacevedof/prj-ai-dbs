@@ -13,6 +13,7 @@ import java.util.concurrent.TimeUnit;
 import modules.shared.domain.enums.SessionKeyEnum;
 import modules.shared.domain.Primitives;
 import modules.shared.infrastructure.components.uuid.UuidGenerator;
+import modules.shared.domain.exceptions.InfraException;
 import static modules.shared.domain.Primitives.getTrimmedString;
 
 import static core.config.Global.__;
@@ -319,7 +320,7 @@ public final class CopyDatabaseService {
             dbCopyWriterMysqlRepository.createObject(createSql);
             return CopyOutcome.ok(0);
         }
-        catch (SQLException | DbCopyException e) {
+        catch (SQLException | DbCopyException | InfraException e) {
             return CopyOutcome.failed(e.getMessage());
         }
     }

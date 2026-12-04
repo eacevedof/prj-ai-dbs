@@ -12,20 +12,24 @@ import org.junit.jupiter.api.Test;
 import modules.shared.domain.Primitives;
 import modules.shared.infrastructure.factories.DbFactory;
 
+import static core.config.Global.__;
+
 import testcase.AbstractTestCase;
 
-import modules.aichat.application.getaiconfig.GetAiConfigDto;
-import modules.aichat.application.getaiconfig.GetAiConfigResultDto;
-import modules.aichat.application.getaiconfig.GetAiConfigService;
-import modules.aichat.application.listaimodels.ListAiModelsDto;
-import modules.aichat.application.listaimodels.ListAiModelsResultDto;
-import modules.aichat.application.listaimodels.ListAiModelsService;
-import modules.aichat.application.saveaiconfig.SaveAiConfigDto;
-import modules.aichat.application.saveaiconfig.SaveAiConfigService;
 import modules.aichat.domain.enums.AiChatConfigEnum;
 import modules.aichat.domain.enums.AiChatKeyEnum;
-import modules.aichat.domain.exceptions.AiChatException;
+import modules.aichat.domain.enums.AiChatMessageEnum;
+import modules.aichat.domain.enums.AiConfigColumnEnum;
+import modules.aichat.application.getaiconfig.GetAiConfigDto;
+import modules.aichat.application.getaiconfig.GetAiConfigResultDto;
+import modules.aichat.application.listaimodels.ListAiModelsDto;
+import modules.aichat.application.listaimodels.ListAiModelsResultDto;
+import modules.aichat.application.saveaiconfig.SaveAiConfigDto;
+import modules.aichat.application.getaiconfig.GetAiConfigService;
+import modules.aichat.application.listaimodels.ListAiModelsService;
+import modules.aichat.application.saveaiconfig.SaveAiConfigService;
 import modules.aichat.infrastructure.FakeOpenAiServer;
+import modules.aichat.domain.exceptions.AiChatException;
 
 /**
  * La configuracion de la IA (feature 54, fase 1): guardar y leer, cifrado de la key y la lista de modelos contra una
@@ -66,6 +70,23 @@ final class AiConfigServicesTest extends AbstractTestCase {
     }
 
     @Test
+    void testWritesWithoutSessionGuardAreOffByDefaultAndTheChoiceIsSaved() {
+        assertFalse(getConfig().isWriteWithoutSessionGuard());
+        save(AiChatConfigEnum.DEFAULT_BASE_URL, TEST_KEY, "gpt-test", AiChatConfigEnum.MAX_ROWS_DEFAULT);
+        assertFalse(getConfig().isWriteWithoutSessionGuard());
+
+        SaveAiConfigService.getInstance().invoke(SaveAiConfigDto.fromPrimitives(Primitives.of(
+            AiChatKeyEnum.BASE_URL, AiChatConfigEnum.DEFAULT_BASE_URL,
+            AiChatKeyEnum.API_KEY, TEST_KEY,
+            AiChatKeyEnum.MODEL, "gpt-test",
+            AiChatKeyEnum.MAX_ROWS, AiChatConfigEnum.MAX_ROWS_DEFAULT,
+            AiChatKeyEnum.IS_WRITE_WITHOUT_SESSION_GUARD, true
+        )));
+
+        assertTrue(getConfig().isWriteWithoutSessionGuard());
+    }
+
+    @Test
     void testWithoutKeyTheConfigurationIsNotComplete() {
         save(AiChatConfigEnum.DEFAULT_BASE_URL, "", "gpt-test", AiChatConfigEnum.MAX_ROWS_DEFAULT);
 
@@ -84,12 +105,45 @@ final class AiConfigServicesTest extends AbstractTestCase {
     @Test
     void testRejectsBadBaseUrlAndRowsOutOfRange() {
         assertThrows(AiChatException.class, () -> save("ftp://example.test", TEST_KEY, "gpt-test", 10));
+        assertThrows(AiChatException.class, () -> save("http://a b", TEST_KEY, "gpt-test", 10));
+        assertThrows(AiChatException.class, () -> save("https://", TEST_KEY, "gpt-test", 10));
+        assertThrows(AiChatException.class, () -> listModels("http://a b", TEST_KEY));
         assertThrows(AiChatException.class, () -> save(AiChatConfigEnum.DEFAULT_BASE_URL, TEST_KEY, "gpt-test", 0));
         assertThrows(AiChatException.class, () -> save(AiChatConfigEnum.DEFAULT_BASE_URL, TEST_KEY, "gpt-test", 1001));
     }
 
     @Test
-    void testListsTheModelsSortedWithTheBearerKey() throws IOException {
+    void testAKeyWithControlCharactersIsRejectedWithoutEchoingIt() throws IOException {
+        String keyWithLineBreak = "sk-secret-part1\nsk-secret-part2";
+        try (FakeOpenAiServer fakeOpenAiServer = new FakeOpenAiServer()) {
+            AiChatException saveException = assertThrows(AiChatException.class, () -> save(fakeOpenAiServer.getBaseUrl(), keyWithLineBreak, "gpt-test", 10));
+            AiChatException listException = assertThrows(AiChatException.class, () -> listModels(fakeOpenAiServer.getBaseUrl(), keyWithLineBreak));
+            AiChatException tabException = assertThrows(AiChatException.class, () -> listModels(fakeOpenAiServer.getBaseUrl(), "sk-a\u0007b"));
+
+            assertEquals(__(AiChatMessageEnum.INVALID_API_KEY_CHARS), saveException.getMessage());
+            assertEquals(__(AiChatMessageEnum.INVALID_API_KEY_CHARS), listException.getMessage());
+            assertEquals(__(AiChatMessageEnum.INVALID_API_KEY_CHARS), tabException.getMessage());
+            assertFalse(saveException.getMessage().contains("sk-secret"));
+            assertFalse(listException.getMessage().contains("sk-secret"));
+            assertTrue(fakeOpenAiServer.getRequests().isEmpty());
+            assertFalse(getConfig().isConfigured());
+        }
+    }
+
+    @Test
+    void testABaseUrlWithSpacesOrControlCharactersIsRejectedWithoutTheKey() {
+        for (String baseUrl : List.of("http://exa mple.test", "https://example.test/v 1", "http://example.test/\u0001v1", "http://[bad")) {
+            AiChatException saveException = assertThrows(AiChatException.class, () -> save(baseUrl, TEST_KEY, "gpt-test", 10));
+            AiChatException listException = assertThrows(AiChatException.class, () -> listModels(baseUrl, TEST_KEY));
+
+            assertEquals(__(AiChatMessageEnum.INVALID_BASE_URL), saveException.getMessage());
+            assertEquals(__(AiChatMessageEnum.INVALID_BASE_URL), listException.getMessage());
+            assertFalse(saveException.getMessage().contains(TEST_KEY));
+        }
+    }
+
+    @Test
+    void testListsTheModelsSortedWithTheBearerKey() throws IOException, InterruptedException {
         try (FakeOpenAiServer fakeOpenAiServer = new FakeOpenAiServer()) {
             fakeOpenAiServer.enqueue(200, "{\"data\":[{\"id\":\"model-b\"},{\"id\":\"model-a\"}]}");
 
@@ -116,16 +170,15 @@ final class AiConfigServicesTest extends AbstractTestCase {
     }
 
     @Test
-    void testAServerThatIsDownSaysItCannotConnect() throws IOException {
+    void testAServerThatIsDownRaisesAnIoExceptionForTheController() throws IOException {
         String baseUrl;
         try (FakeOpenAiServer fakeOpenAiServer = new FakeOpenAiServer()) {
             baseUrl = fakeOpenAiServer.getBaseUrl();
         }
 
-        AiChatException exception = assertThrows(AiChatException.class, () -> listModels(baseUrl, TEST_KEY));
+        IOException exception = assertThrows(IOException.class, () -> listModels(baseUrl, TEST_KEY));
 
-        assertEquals(503, exception.getCode());
-        assertFalse(exception.getMessage().contains(TEST_KEY));
+        assertFalse(String.valueOf(exception.getMessage()).contains(TEST_KEY));
     }
 
     @Test
@@ -150,7 +203,7 @@ final class AiConfigServicesTest extends AbstractTestCase {
         return GetAiConfigService.getInstance().invoke(GetAiConfigDto.fromPrimitives(Primitives.of()));
     }
 
-    private ListAiModelsResultDto listModels(String baseUrl, String apiKey) {
+    private ListAiModelsResultDto listModels(String baseUrl, String apiKey) throws IOException, InterruptedException {
         return ListAiModelsService.getInstance().invoke(ListAiModelsDto.fromPrimitives(Primitives.of(
             AiChatKeyEnum.BASE_URL, baseUrl,
             AiChatKeyEnum.API_KEY, apiKey
@@ -161,7 +214,7 @@ final class AiConfigServicesTest extends AbstractTestCase {
         try (Statement statement = DbFactory.getInstance().getSqlitePdo().createStatement();
              ResultSet resultSet = statement.executeQuery("SELECT api_key FROM app_ai_config WHERE id = 1")) {
             resultSet.next();
-            return resultSet.getString("api_key");
+            return resultSet.getString(AiConfigColumnEnum.API_KEY);
         }
     }
 }

@@ -18,12 +18,16 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
+import modules.shared.domain.services.SqlDialect;
 import modules.shared.domain.Primitives;
 import modules.shared.infrastructure.views.SqlCodeArea;
 import modules.shared.infrastructure.controllers.AbstractFxController;
 
 import static core.config.Global.__;
 
+import modules.connections.infrastructure.factories.TargetSessionFactory;
+
+import modules.explorer.domain.enums.ExplorerKeyEnum;
 import modules.explorer.domain.entities.DatabaseOptionsEntity;
 import modules.explorer.domain.services.DatabaseAlterSqlBuilder;
 import modules.explorer.application.alterdatabase.AlterDatabaseDto;
@@ -34,9 +38,10 @@ import modules.explorer.application.alterdatabase.AlterDatabaseService;
 import modules.explorer.application.getdatabaseoptions.GetDatabaseOptionsService;
 
 /**
- * El "Alter Database" (MySQL/MariaDB): juego de caracteres y cotejamiento por defecto, cifrado por defecto (MySQL 8),
- * solo lectura (MySQL 8.0.22+) y comentario (MariaDB 10.5+), con el SQL que se va a ejecutar a la vista. Lo que el
- * servidor no da sale desactivado. Al guardar, onSaved recibe el nombre de la BD (el arbol la recarga).
+ * El "Alter Database": en MySQL/MariaDB juego de caracteres y cotejamiento por defecto, cifrado por defecto (MySQL 8),
+ * solo lectura (MySQL 8.0.22+) y comentario (MariaDB 10.5+); en PostgreSQL propietario y comentario del esquema; en SQL
+ * Server cotejamiento y solo lectura. Con el SQL que se va a ejecutar a la vista. Lo que el motor o el
+ * servidor no dan sale desactivado. Al guardar, onSaved recibe el nombre de la BD (el arbol la recarga).
  */
 public final class DatabaseEditorDialogController extends AbstractFxController {
 
@@ -55,6 +60,10 @@ public final class DatabaseEditorDialogController extends AbstractFxController {
     @FXML
     private TextField commentField;
     @FXML
+    private ComboBox<String> ownerComboBox;
+    @FXML
+    private Label noteLabel;
+    @FXML
     private StackPane sqlContainer;
     @FXML
     private Label statusLabel;
@@ -65,7 +74,8 @@ public final class DatabaseEditorDialogController extends AbstractFxController {
 
     private String connectionUuid = "";
     private String sessionKey = "";
-    private DatabaseOptionsEntity original;
+    private String dbEngine = SqlDialect.MYSQL;
+    private DatabaseOptionsEntity originalDatabaseOptionsEntity;
     private Map<String, List<String>> collationsByCharacterSet = Map.of();
     private Consumer<String> onSaved = databaseName -> { };
     private final SqlCodeArea sqlViewer = SqlCodeArea.getViewerInstance();
@@ -84,13 +94,14 @@ public final class DatabaseEditorDialogController extends AbstractFxController {
     private void setup(String connectionUuid, String sessionKey, String databaseName, Consumer<String> onSaved) {
         this.connectionUuid = connectionUuid;
         this.sessionKey = sessionKey;
+        this.dbEngine = TargetSessionFactory.getInstance().getDbEngine(connectionUuid);
         this.onSaved = onSaved;
         databaseNameLabel.setText(databaseName);
         sqlContainer.getChildren().add(sqlViewer.getScrollPane());
         saveButton.setDisable(true);
         setStatus(__("Leyendo la BD..."));
         GetDatabaseOptionsDto getDatabaseOptionsDto = GetDatabaseOptionsDto.fromPrimitives(Primitives.of(
-            "connectionUuid", connectionUuid, "sessionKey", sessionKey, "databaseName", databaseName
+            ExplorerKeyEnum.CONNECTION_UUID, connectionUuid, ExplorerKeyEnum.SESSION_KEY, sessionKey, ExplorerKeyEnum.DB_NAME, databaseName
         ));
         Task<GetDatabaseOptionsResultDto> getDatabaseOptionsTask = new Task<>() {
             @Override
@@ -104,67 +115,87 @@ public final class DatabaseEditorDialogController extends AbstractFxController {
     }
 
     private void showOptions(GetDatabaseOptionsResultDto resultDto) {
-        original = DatabaseOptionsEntity.fromPrimitives(resultDto.getDatabaseOptions());
+        originalDatabaseOptionsEntity = DatabaseOptionsEntity.fromPrimitives(resultDto.getDatabaseOptions());
         collationsByCharacterSet = resultDto.getCollationsByCharacterSet();
-        characterSetComboBox.getItems().setAll(collationsByCharacterSet.keySet());
-        characterSetComboBox.setValue(original.characterSet());
-        collationComboBox.getItems().setAll(collationsByCharacterSet.getOrDefault(original.characterSet(), List.of()));
-        collationComboBox.setValue(original.collation());
+        noteLabel.setText(getEngineNote());
+        setupOption(characterSetComboBox, originalDatabaseOptionsEntity.isCharacterSetSupported());
+        setupOption(collationComboBox, originalDatabaseOptionsEntity.isCollationSupported());
+        setupOption(ownerComboBox, originalDatabaseOptionsEntity.isOwnerSupported());
+        ownerComboBox.getItems().setAll(resultDto.getOwners());
+        ownerComboBox.setValue(originalDatabaseOptionsEntity.owner());
+        // sin juegos de caracteres (SQL Server), los cotejamientos vienen todos bajo el juego ""
+        if (originalDatabaseOptionsEntity.isCharacterSetSupported()) characterSetComboBox.getItems().setAll(collationsByCharacterSet.keySet());
+        characterSetComboBox.setValue(originalDatabaseOptionsEntity.characterSet());
+        collationComboBox.getItems().setAll(collationsByCharacterSet.getOrDefault(originalDatabaseOptionsEntity.characterSet(), List.of()));
+        collationComboBox.setValue(originalDatabaseOptionsEntity.collation());
         characterSetComboBox.valueProperty().addListener((observable, oldCharacterSet, newCharacterSet) -> {
             // al cambiar de juego, su cotejamiento por defecto (el primero)
             List<String> collations = collationsByCharacterSet.getOrDefault(newCharacterSet, List.of());
             collationComboBox.getItems().setAll(collations);
             collationComboBox.setValue(collations.isEmpty() ? "" : collations.getFirst());
         });
-        setupOption(encryptionCheckBox, original.isEncryptionSupported());
-        encryptionCheckBox.setSelected(original.isEncrypted());
-        setupOption(readOnlyCheckBox, original.isReadOnlySupported());
-        readOnlyCheckBox.setSelected(original.isReadOnly());
-        setupOption(commentField, original.isCommentSupported());
-        commentField.setText(original.comment());
+        setupOption(encryptionCheckBox, originalDatabaseOptionsEntity.isEncryptionSupported());
+        encryptionCheckBox.setSelected(originalDatabaseOptionsEntity.isEncrypted());
+        setupOption(readOnlyCheckBox, originalDatabaseOptionsEntity.isReadOnlySupported());
+        readOnlyCheckBox.setSelected(originalDatabaseOptionsEntity.isReadOnly());
+        setupOption(commentField, originalDatabaseOptionsEntity.isCommentSupported());
+        commentField.setText(originalDatabaseOptionsEntity.comment());
 
         collationComboBox.valueProperty().addListener((observable, oldValue, newValue) -> refreshSqlPreview());
         encryptionCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> refreshSqlPreview());
         readOnlyCheckBox.selectedProperty().addListener((observable, oldValue, newValue) -> refreshSqlPreview());
         commentField.textProperty().addListener((observable, oldValue, newValue) -> refreshSqlPreview());
+        ownerComboBox.valueProperty().addListener((observable, oldValue, newValue) -> refreshSqlPreview());
         refreshSqlPreview();
         setStatus("");
     }
 
     /**
-     * Lo que el servidor no da: desactivado y con el porque en el tooltip.
+     * Lo que conviene saber antes de guardar, segun el motor.
+     */
+    private String getEngineNote() {
+        return switch (dbEngine) {
+            case SqlDialect.PGSQL -> __("En PostgreSQL la BD del árbol es un esquema: se cambian su propietario y su comentario.");
+            case SqlDialect.MSSQL -> __("Cambiar el cotejamiento o el modo de solo lectura echa a las demás sesiones de la BD. El cotejamiento nuevo es el de las columnas nuevas: las que ya existen no cambian.");
+            default -> __("El juego de caracteres y el cotejamiento son los de las tablas nuevas: las que ya existen no cambian.");
+        };
+    }
+
+    /**
+     * Lo que el motor o el servidor no dan: desactivado y con el porque en el tooltip.
      */
     private void setupOption(Control control, boolean isSupported) {
         control.setDisable(!isSupported);
         if (!isSupported) control.setTooltip(new Tooltip(__("Este servidor no tiene esta opción")));
     }
 
-    private DatabaseOptionsEntity getEdited() {
-        return original.withEdited(
+    private DatabaseOptionsEntity getEditedDatabaseOptionsEntity() {
+        return originalDatabaseOptionsEntity.withEdited(
             characterSetComboBox.getValue() == null ? "" : characterSetComboBox.getValue(),
             collationComboBox.getValue() == null ? "" : collationComboBox.getValue(),
             encryptionCheckBox.isSelected(),
             readOnlyCheckBox.isSelected(),
-            commentField.getText()
+            commentField.getText(),
+            ownerComboBox.getValue() == null ? "" : ownerComboBox.getValue()
         );
     }
 
     private void refreshSqlPreview() {
-        if (original == null) return;
-        String alterSql = DatabaseAlterSqlBuilder.getInstance().getAlterSql(original, getEdited());
+        if (originalDatabaseOptionsEntity == null) return;
+        String alterSql = DatabaseAlterSqlBuilder.getInstance(dbEngine).getAlterSql(originalDatabaseOptionsEntity, getEditedDatabaseOptionsEntity());
         sqlViewer.setSql(alterSql.isEmpty() ? "-- " + __("No hay nada que cambiar") : alterSql + ";");
         saveButton.setDisable(alterSql.isEmpty());
     }
 
     @FXML
     private void onSave() {
-        if (original == null) return;
+        if (originalDatabaseOptionsEntity == null) return;
         saveDatabase(false);
     }
 
     private void saveDatabase(boolean isConfirmed) {
         AlterDatabaseDto alterDatabaseDto = AlterDatabaseDto.fromPrimitives(Primitives.of(
-            "connectionUuid", connectionUuid, "sessionKey", sessionKey, "original", original.toPrimitives(), "edited", getEdited().toPrimitives(), "isConfirmed", isConfirmed
+            ExplorerKeyEnum.CONNECTION_UUID, connectionUuid, ExplorerKeyEnum.SESSION_KEY, sessionKey, ExplorerKeyEnum.ORIGINAL, originalDatabaseOptionsEntity.toPrimitives(), ExplorerKeyEnum.EDITED, getEditedDatabaseOptionsEntity().toPrimitives(), ExplorerKeyEnum.IS_CONFIRMED, isConfirmed
         ));
         saveButton.setDisable(true);
         setStatus(__("Guardando..."));
@@ -175,7 +206,7 @@ public final class DatabaseEditorDialogController extends AbstractFxController {
             }
         };
         alterDatabaseTask.setOnSucceeded(event -> {
-            onSaved.accept(original.databaseName());
+            onSaved.accept(originalDatabaseOptionsEntity.databaseName());
             ((Stage) closeButton.getScene().getWindow()).close();
         });
         alterDatabaseTask.setOnFailed(event -> {

@@ -14,10 +14,11 @@ import java.util.Map;
 import modules.shared.domain.services.SqlScriptSplitter;
 import modules.shared.domain.Primitives;
 import modules.shared.infrastructure.factories.DbFactory;
+import modules.shared.domain.exceptions.InfraException;
 
 /**
  * La BD local de la app (SQLite). Las sentencias van siempre con parametros enlazados (?). Un SQLException (checked)
- * sube como IllegalStateException: un repositorio no captura, el fallo llega al catch del controller.
+ * sube como InfraException: un repositorio no captura, el fallo llega al catch del controller.
  */
 public abstract class AbstractSqliteRepository {
 
@@ -51,7 +52,7 @@ public abstract class AbstractSqliteRepository {
             return rows;
         }
         catch (SQLException e) {
-            throw new IllegalStateException(e.getMessage(), e);
+            throw InfraException.of(e);
         }
     }
 
@@ -64,7 +65,7 @@ public abstract class AbstractSqliteRepository {
                 return preparedStatement.executeUpdate();
             }
             catch (SQLException e) {
-                throw new IllegalStateException(e.getMessage(), e);
+                throw InfraException.of(e);
             }
         }
     }
@@ -82,7 +83,7 @@ public abstract class AbstractSqliteRepository {
                 }
             }
             catch (SQLException e) {
-                throw new IllegalStateException(e.getMessage(), e);
+                throw InfraException.of(e);
             }
         }
     }
@@ -110,7 +111,7 @@ public abstract class AbstractSqliteRepository {
                 }
             }
             catch (SQLException e) {
-                throw new IllegalStateException(e.getMessage(), e);
+                throw InfraException.of(e);
             }
         }
     }

@@ -9,9 +9,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import modules.shared.domain.Primitives;
 import modules.shared.infrastructure.repositories.AbstractJdbcRepository;
 import static modules.shared.domain.Primitives.getTrimmedString;
 
+import modules.explorer.domain.enums.ExplorerConfigEnum;
 import modules.explorer.domain.enums.ExplorerKeyEnum;
 import modules.explorer.domain.entities.DatabaseOptionsEntity;
 
@@ -19,7 +21,7 @@ import modules.explorer.domain.entities.DatabaseOptionsEntity;
  * Lo que lee el "Alter Database" (MySQL/MariaDB) de information_schema: las opciones de la BD (las columnas que no
  * tiene el servidor salen como no soportadas) y los juegos de caracteres con sus cotejamientos.
  */
-public final class DatabaseOptionsReaderMysqlRepository extends AbstractJdbcRepository {
+public final class DatabaseOptionsReaderMysqlRepository extends AbstractJdbcRepository implements InterfaceDatabaseOptionsReaderRepository {
 
     private DatabaseOptionsReaderMysqlRepository(Connection pdo) {
         super(pdo);
@@ -32,6 +34,7 @@ public final class DatabaseOptionsReaderMysqlRepository extends AbstractJdbcRepo
     /**
      * null si la BD no existe.
      */
+    @Override
     public DatabaseOptionsEntity getDatabaseOptions(String databaseName) throws SQLException {
         List<Map<String, Object>> rows = query("""
             -- getDatabaseOptions
@@ -42,20 +45,22 @@ public final class DatabaseOptionsReaderMysqlRepository extends AbstractJdbcRepo
             """, databaseName);
         if (rows.isEmpty()) return null;
         Map<String, Object> row = getUpperCaseKeys(rows.getFirst());
-        boolean isEncryptionSupported = row.containsKey("DEFAULT_ENCRYPTION");
-        boolean isCommentSupported = row.containsKey("SCHEMA_COMMENT");
+        boolean isEncryptionSupported = row.containsKey(ExplorerConfigEnum.SCHEMATA_DEFAULT_ENCRYPTION);
+        boolean isCommentSupported = row.containsKey(ExplorerConfigEnum.SCHEMATA_COMMENT);
         String readOnlyOptions = getReadOnlyOptions(databaseName);
-        return new DatabaseOptionsEntity(
-            databaseName,
-            getText(row.get("DEFAULT_CHARACTER_SET_NAME")),
-            getText(row.get("DEFAULT_COLLATION_NAME")),
-            isEncryptionSupported,
-            isEncryptionSupported && "YES".equalsIgnoreCase(getText(row.get("DEFAULT_ENCRYPTION"))),
-            readOnlyOptions != null,
-            readOnlyOptions != null && readOnlyOptions.toUpperCase(Locale.ROOT).replace(" ", "").contains("READONLY=1"),
-            isCommentSupported,
-            isCommentSupported ? getText(row.get("SCHEMA_COMMENT")) : ""
-        );
+        return DatabaseOptionsEntity.fromPrimitives(Primitives.of(
+            ExplorerKeyEnum.DB_NAME, databaseName,
+            ExplorerKeyEnum.IS_CHARACTER_SET_SUPPORTED, true,
+            ExplorerKeyEnum.CHARACTER_SET, getText(row.get("DEFAULT_CHARACTER_SET_NAME")),
+            ExplorerKeyEnum.IS_COLLATION_SUPPORTED, true,
+            ExplorerKeyEnum.COLLATION, getText(row.get("DEFAULT_COLLATION_NAME")),
+            ExplorerKeyEnum.IS_ENCRYPTION_SUPPORTED, isEncryptionSupported,
+            ExplorerKeyEnum.IS_ENCRYPTED, isEncryptionSupported && ExplorerConfigEnum.SCHEMATA_ENCRYPTION_ON.equalsIgnoreCase(getText(row.get(ExplorerConfigEnum.SCHEMATA_DEFAULT_ENCRYPTION))),
+            ExplorerKeyEnum.IS_READ_ONLY_SUPPORTED, readOnlyOptions != null,
+            ExplorerKeyEnum.IS_READ_ONLY, readOnlyOptions != null && readOnlyOptions.toUpperCase(Locale.ROOT).replace(" ", "").contains(ExplorerConfigEnum.READ_ONLY_OPTION_ON),
+            ExplorerKeyEnum.IS_COMMENT_SUPPORTED, isCommentSupported,
+            ExplorerKeyEnum.COMMENT, isCommentSupported ? getText(row.get(ExplorerConfigEnum.SCHEMATA_COMMENT)) : ""
+        ));
     }
 
     /**
@@ -149,5 +154,10 @@ public final class DatabaseOptionsReaderMysqlRepository extends AbstractJdbcRepo
     private String getText(Object value) {
         if (value instanceof byte[] bytes) return new String(bytes, StandardCharsets.UTF_8);
         return getTrimmedString(value);
+    }
+
+    @Override
+    public Map<String, Object> getDatabaseOptionsChoices() throws SQLException {
+        return Primitives.of(ExplorerKeyEnum.COLLATIONS_BY_CHARACTER_SET, getCollationsByCharacterSet());
     }
 }

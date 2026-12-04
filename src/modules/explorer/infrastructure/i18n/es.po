@@ -313,8 +313,8 @@ msgstr "El juego de caracteres y el cotejamiento son los de las tablas nuevas: l
 msgid "SQL que se va a ejecutar"
 msgstr "SQL que se va a ejecutar"
 
-msgid "Altering databases only works with MySQL/MariaDB for now: the connection is {0}"
-msgstr "Alterar BD solo funciona con MySQL/MariaDB por ahora: la conexión es {0}"
+msgid "Altering databases only works with MySQL/MariaDB, PostgreSQL and SQL Server: the connection is {0}"
+msgstr "Alterar BD solo funciona con MySQL/MariaDB, PostgreSQL y SQL Server: la conexión es {0}"
 
 msgid "Database {0} not found"
 msgstr "No existe la BD {0}"
@@ -433,3 +433,96 @@ msgstr "Nombre de BD no válido {0}: solo letras, dígitos, _, $ y -, hasta 63 c
 
 msgid "The new name is the same as the current one: {0}"
 msgstr "El nombre nuevo es el mismo que el actual: {0}"
+
+msgid "Vaciar tabla (TRUNCATE)..."
+msgstr "Vaciar tabla (TRUNCATE)..."
+
+msgid "¿Vaciar la tabla {0} de {1}? Se borran todas sus filas y no se puede deshacer."
+msgstr "¿Vaciar la tabla {0} de {1}? Se borran todas sus filas y no se puede deshacer."
+
+msgid "Vaciando {0}..."
+msgstr "Vaciando {0}..."
+
+msgid "Tabla vaciada: {0}"
+msgstr "Tabla vaciada: {0}"
+
+msgid "{0} is a production connection: table {1} will be emptied (all its rows deleted)"
+msgstr "{0} es una conexión de producción: se va a vaciar la tabla {1} (se borran todas sus filas)"
+
+msgid "Eliminar las {0} tablas seleccionadas... (Supr)"
+msgstr "Eliminar las {0} tablas seleccionadas... (Supr)"
+
+msgid "Eliminar tablas..."
+msgstr "Eliminar tablas..."
+
+msgid "¿Eliminar estas {0} tablas de {1}? Se borran también sus datos y no se puede deshacer.\n\n{2}"
+msgstr "¿Eliminar estas {0} tablas de {1}? Se borran también sus datos y no se puede deshacer.\n\n{2}"
+
+msgid "Eliminando {0} tablas..."
+msgstr "Eliminando {0} tablas..."
+
+msgid "Tablas eliminadas: {0}"
+msgstr "Tablas eliminadas: {0}"
+
+msgid "... y {0} más"
+msgstr "... y {0} más"
+
+msgid "{0} is a production connection: {1} tables of {2} will be dropped with all their data"
+msgstr "{0} es una conexión de producción: se van a eliminar {1} tablas de {2} con todos sus datos"
+
+msgid "Copiar tablas a otro servidor/BD..."
+msgstr "Copiar tablas a otro servidor/BD..."
+
+msgid "Copiar las {0} tablas seleccionadas a otro servidor/BD..."
+msgstr "Copiar las {0} tablas seleccionadas a otro servidor/BD..."
+
+msgid "Vaciar BD..."
+msgstr "Vaciar BD..."
+
+msgid "Vaciar BD (eliminar todas sus tablas y vistas)..."
+msgstr "Vaciar BD (eliminar todas sus tablas y vistas)..."
+
+msgid "Vaciar BD (Ficheros: las tablas son los ficheros de la carpeta; se borran en el disco)"
+msgstr "Vaciar BD (Ficheros: las tablas son los ficheros de la carpeta; se borran en el disco)"
+
+msgid "Se eliminan todas las tablas y vistas de la BD {0} con sus datos; la BD se queda vacía. No se puede deshacer."
+msgstr "Se eliminan todas las tablas y vistas de la BD {0} con sus datos; la BD se queda vacía. No se puede deshacer."
+
+msgid "BD vaciada: {0} ({1} tablas y {2} vistas eliminadas)"
+msgstr "BD vaciada: {0} ({1} tablas y {2} vistas eliminadas)"
+
+msgid "{0} is a system database of the server: it cannot be emptied from here"
+msgstr "{0} es una BD de sistema del servidor: no se puede vaciar desde aquí"
+
+msgid "{0} is a production connection: all the tables and views of database {1} will be dropped with their data"
+msgstr "{0} es una conexión de producción: se van a eliminar todas las tablas y vistas de la BD {1} con sus datos"
+
+msgid "Alterar BD (propietario, comentario...)"
+msgstr "Alterar BD (propietario, comentario...)"
+
+msgid "Alterar BD (cotejamiento, solo lectura...)"
+msgstr "Alterar BD (cotejamiento, solo lectura...)"
+
+msgid "Alterar BD (Ficheros: la BD es la carpeta de la conexión, no tiene opciones)"
+msgstr "Alterar BD (Ficheros: la BD es la carpeta de la conexión, no tiene opciones)"
+
+msgid "Alterar BD (SQLite: la BD es un fichero, no tiene opciones que cambiar)"
+msgstr "Alterar BD (SQLite: la BD es un fichero, no tiene opciones que cambiar)"
+
+msgid "En PostgreSQL la BD del árbol es un esquema: se cambian su propietario y su comentario."
+msgstr "En PostgreSQL la BD del árbol es un esquema: se cambian su propietario y su comentario."
+
+msgid "Cambiar el cotejamiento o el modo de solo lectura echa a las demás sesiones de la BD. El cotejamiento nuevo es el de las columnas nuevas: las que ya existen no cambian."
+msgstr "Cambiar el cotejamiento o el modo de solo lectura echa a las demás sesiones de la BD. El cotejamiento nuevo es el de las columnas nuevas: las que ya existen no cambian."
+
+msgid "Duplicar BD (solo tablas)..."
+msgstr "Duplicar BD (solo tablas)..."
+
+msgid "Duplicar BD (solo tablas, a otro fichero .sqlite junto a este)..."
+msgstr "Duplicar BD (solo tablas, a otro fichero .sqlite junto a este)..."
+
+msgid "Duplicar BD (Ficheros: la BD es la carpeta; se copia en el disco)"
+msgstr "Duplicar BD (Ficheros: la BD es la carpeta; se copia en el disco)"
+
+msgid "{0} is a system database of the server: it cannot be altered from here"
+msgstr "{0} es una BD de sistema del servidor: no se puede alterar desde aquí"

@@ -17,6 +17,7 @@ public final class GetAiConfigResultDto {
     private final String model;
     private final int maxRows;
     private final boolean isDataConsent;
+    private final boolean isWriteWithoutSessionGuard;
     private final boolean isConfigured;
 
     private GetAiConfigResultDto(Map<String, Object> primitives) {
@@ -26,6 +27,7 @@ public final class GetAiConfigResultDto {
         this.model = getTrimmedString(primitives.get(AiChatKeyEnum.MODEL));
         this.maxRows = getInt(primitives.get(AiChatKeyEnum.MAX_ROWS));
         this.isDataConsent = getBool(primitives.get(AiChatKeyEnum.IS_DATA_CONSENT));
+        this.isWriteWithoutSessionGuard = getBool(primitives.get(AiChatKeyEnum.IS_WRITE_WITHOUT_SESSION_GUARD));
         this.isConfigured = getBool(primitives.get(AiChatKeyEnum.IS_CONFIGURED));
     }
 
@@ -55,6 +57,13 @@ public final class GetAiConfigResultDto {
 
     public boolean isDataConsent() {
         return isDataConsent;
+    }
+
+    /**
+     * true: la IA puede pedir escrituras donde el servidor no garantiza el solo lectura de la sesion (SQL Server, tunel HTTP).
+     */
+    public boolean isWriteWithoutSessionGuard() {
+        return isWriteWithoutSessionGuard;
     }
 
     public boolean isConfigured() {

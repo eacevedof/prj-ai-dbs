@@ -20,6 +20,7 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 
 import modules.shared.domain.enums.SessionKeyEnum;
+import modules.shared.domain.enums.SharedStyleEnum;
 import modules.shared.domain.Primitives;
 import modules.shared.infrastructure.components.files.FolderOpenerComponent;
 import modules.shared.infrastructure.components.theme.ThemeComponent;
@@ -225,7 +226,7 @@ public final class ExecuteSqlFileDialogController extends AbstractFxController {
         if (notShown > 0) errors.append(__("... y {0} error(es) más", notShown)).append("\n");
         TextArea errorsTextArea = new TextArea(errors.toString());
         errorsTextArea.setEditable(false);
-        errorsTextArea.getStyleClass().add("result-text");
+        errorsTextArea.getStyleClass().add(SharedStyleEnum.RESULT_TEXT);
         Stage errorsStage = new Stage();
         errorsStage.initOwner(statusLabel.getScene().getWindow());
         errorsStage.setTitle(__("Errores al ejecutar el fichero"));

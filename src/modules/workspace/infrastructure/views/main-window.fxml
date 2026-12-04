@@ -32,7 +32,7 @@
                 </Menu>
                 <Menu text="%IA">
                     <MenuItem text="%Configurar IA…" onAction="#onOpenAiConfig"><graphic><AppIcon name="settings"/></graphic></MenuItem>
-                    <MenuItem text="%Chat con las BD…" disable="true" accelerator="Shortcut+Shift+I"><graphic><AppIcon name="chat"/></graphic></MenuItem>
+                    <MenuItem text="%Chat con las BD…" onAction="#onOpenAiChat" accelerator="Shortcut+Shift+I"><graphic><AppIcon name="chat"/></graphic></MenuItem>
                 </Menu>
             </MenuBar>
             <MenuButton fx:id="languageMenuButton" styleClass="language-menu-button"/>

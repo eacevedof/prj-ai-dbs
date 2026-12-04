@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import modules.shared.domain.enums.ExceptionEnum;
 import modules.shared.domain.Primitives;
 import modules.shared.domain.exceptions.FieldsException;
+import modules.shared.domain.exceptions.InfraException;
 
 import testcase.AbstractTestCase;
 
@@ -33,20 +34,28 @@ import modules.explorer.domain.enums.ExplorerKeyEnum;
 import modules.explorer.domain.mothers.TableDefinitionMother;
 import modules.explorer.application.createtable.CreateTableDto;
 import modules.explorer.application.droptable.DropTableDto;
+import modules.explorer.application.droptables.DropTablesDto;
+import modules.explorer.application.droptables.DropTablesResultDto;
 import modules.explorer.application.duplicatetable.DuplicateTableDto;
+import modules.explorer.application.emptydatabase.EmptyDatabaseDto;
+import modules.explorer.application.emptydatabase.EmptyDatabaseResultDto;
 import modules.explorer.application.gettableinfo.GetTableInfoDto;
 import modules.explorer.application.gettableinfo.GetTableInfoResultDto;
 import modules.explorer.application.listdatabaseobjects.ListDatabaseObjectsDto;
 import modules.explorer.application.listdatabaseobjects.ListDatabaseObjectsResultDto;
 import modules.explorer.application.listdatabases.ListDatabasesDto;
 import modules.explorer.application.listtablecolumns.ListTableColumnsDto;
+import modules.explorer.application.truncatetable.TruncateTableDto;
 import modules.explorer.application.createtable.CreateTableService;
 import modules.explorer.application.droptable.DropTableService;
+import modules.explorer.application.droptables.DropTablesService;
 import modules.explorer.application.duplicatetable.DuplicateTableService;
+import modules.explorer.application.emptydatabase.EmptyDatabaseService;
 import modules.explorer.application.gettableinfo.GetTableInfoService;
 import modules.explorer.application.listdatabaseobjects.ListDatabaseObjectsService;
 import modules.explorer.application.listdatabases.ListDatabasesService;
 import modules.explorer.application.listtablecolumns.ListTableColumnsService;
+import modules.explorer.application.truncatetable.TruncateTableService;
 import modules.explorer.domain.exceptions.ExplorerException;
 
 import modules.query.domain.enums.QueryKeyEnum;
@@ -58,6 +67,7 @@ import modules.query.application.executequery.ExecuteQueryResultDto;
 import modules.query.application.applytablechanges.ApplyTableChangesService;
 import modules.query.application.executequery.ExecuteQueryService;
 
+import modules.dbcopy.domain.enums.DbCopyKeyEnum;
 import modules.dbcopy.domain.enums.DbCopyObjectTypeEnum;
 import modules.dbcopy.application.copydatabase.CopyDatabaseDto;
 import modules.dbcopy.application.copydatabase.CopyDatabaseResultDto;
@@ -175,6 +185,58 @@ final class SqliteIntegrationTest extends AbstractTestCase {
         TargetSessionFactory.getInstance().closeSessions("ctab-lite-copy");
     }
 
+    /**
+     * Una tabla cuyo INSERT viola la clave primaria del destino (la copia se repite sin borrar) falla dentro de la
+     * transaccion del destino, que escala InfraException: la copia no se corta, la tabla queda como fallo en el resumen
+     * con el mensaje del driver y la siguiente se copia (excepcion documentada en ai-dbs-code 2.0.1.13).
+     */
+    @Test
+    void testCopyKeepsGoingWhenATableFailsInTheTargetTransaction() throws IOException, SQLException {
+        execute(connectionUuid, QUERY_SESSION, MAIN, """
+            CREATE TABLE copy_fail (id INTEGER PRIMARY KEY, txt TEXT);
+            INSERT INTO copy_fail (txt) VALUES ('uno'), ('dos');
+            CREATE TABLE copy_ok (id INTEGER PRIMARY KEY, txt TEXT);
+            INSERT INTO copy_ok (txt) VALUES ('tres');
+            """, 0);
+        Path targetFile = Path.of("target", "aidbs-it-copy-fail-target.sqlite").toAbsolutePath();
+        Files.deleteIfExists(targetFile);
+        Files.deleteIfExists(targetFile.resolveSibling("jy_lite_fail.sqlite"));
+        Files.createFile(targetFile);
+        String targetUuid = createConnection(Primitives.of("connectionName", "lite-fail-target", "dbEngine", "sqlite", "databaseName", targetFile.toString()));
+        CopyDatabaseResultDto result;
+        try {
+            copyTables(targetUuid, List.of("copy_fail"));
+            result = copyTables(targetUuid, List.of("copy_fail", "copy_ok"));
+        }
+        finally {
+            // las tablas de origen se quitan: otros tests cuentan las tablas de main
+            execute(connectionUuid, QUERY_SESSION, MAIN, "DROP TABLE copy_fail; DROP TABLE copy_ok;", 0);
+        }
+        Map<String, Object> failedObject = result.getObjects().stream()
+            .filter(object -> "copy_fail".equals(object.get(DbCopyKeyEnum.OBJECT_NAME))).findFirst().orElseThrow();
+        Map<String, Object> okObject = result.getObjects().stream()
+            .filter(object -> "copy_ok".equals(object.get(DbCopyKeyEnum.OBJECT_NAME))).findFirst().orElseThrow();
+
+        assertEquals(1, result.getErrorCount());
+        assertEquals(1, result.getOkCount());
+        assertFalse(Primitives.getBool(failedObject.get(DbCopyKeyEnum.IS_OK)));
+        assertFalse(String.valueOf(failedObject.get(DbCopyKeyEnum.MESSAGE)).isBlank());
+        assertTrue(Primitives.getBool(okObject.get(DbCopyKeyEnum.IS_OK)));
+        TargetSessionFactory.getInstance().closeSessions("ctab-lite-fail");
+    }
+
+    private CopyDatabaseResultDto copyTables(String targetUuid, List<String> tableNames) throws SQLException {
+        return CopyDatabaseService.getInstance().invoke(CopyDatabaseDto.fromPrimitives(Primitives.of(
+            "sourceConnectionUuid", connectionUuid,
+            "sourceDatabase", MAIN,
+            "targetConnectionUuid", targetUuid,
+            "targetDatabase", "jy_lite_fail",
+            "objects", Primitives.of(DbCopyObjectTypeEnum.TABLE, tableNames),
+            "isDropIfExists", false,
+            "isBulkInsert", false
+        )));
+    }
+
     @Test
     void testExplorerReadsSqliteMasterAndPragmas() throws SQLException {
         List<String> databases = ListDatabasesService.getInstance().invoke(ListDatabasesDto.fromPrimitives(Primitives.of(
@@ -227,7 +289,7 @@ final class SqliteIntegrationTest extends AbstractTestCase {
             change(TableChangeKeyEnum.TYPE_UPDATE, Map.of("id", "1"), Map.of("txt", "it's new")),
             change(TableChangeKeyEnum.TYPE_INSERT, Map.of(), Map.of())
         ));
-        SQLException rowGone = assertThrows(SQLException.class, () -> applyChanges(connectionUuid, "ctab-lite:data-1", List.of(
+        InfraException rowGone = assertThrows(InfraException.class, () -> applyChanges(connectionUuid, "ctab-lite:data-1", List.of(
             change(TableChangeKeyEnum.TYPE_UPDATE, Map.of("id", "2"), Map.of("txt", "changed")),
             change(TableChangeKeyEnum.TYPE_DELETE, Map.of("id", "99"), Map.of())
         )));
@@ -236,6 +298,7 @@ final class SqliteIntegrationTest extends AbstractTestCase {
 
         assertEquals(3, affectedRows);
         assertTrue(rowGone.getMessage().contains("Expected 1 row"));
+        assertTrue(rowGone.getCause() instanceof SQLException);
         assertEquals(List.of("1", "it's new"), rows.getFirst());
         assertEquals(List.of("2", "dos"), rows.get(1));
         assertEquals(3, rows.size());
@@ -363,6 +426,114 @@ final class SqliteIntegrationTest extends AbstractTestCase {
             "connectionUuid", connectionUuid, "sessionKey", EXPLORER_SESSION, "databaseName", "", "tableName", "notes", "isConfirmed", true
         ))));
         assertEquals(ExceptionEnum.CODE_BAD_REQUEST, withoutDatabase.getCode());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void testTruncateTableAsksForConfirmationOnProductionAndEmptiesTheTable() throws SQLException, IOException {
+        String copyTableName = DuplicateTableService.getInstance().invoke(DuplicateTableDto.fromPrimitives(Primitives.of(
+            "connectionUuid", connectionUuid, "sessionKey", EXPLORER_SESSION, "databaseName", MAIN, "tableName", "customers"
+        ))).getCopyTableName();
+        String productionUuid = createConnection(Primitives.of(
+            "connectionName", "lite-prod-truncate", "dbEngine", "sqlite", "databaseName", sqliteFile.toString(), "isProduction", true
+        ));
+        String countSql = "SELECT COUNT(*) FROM \"%s\"".formatted(copyTableName);
+
+        ExplorerException notConfirmed = assertThrows(ExplorerException.class, () -> truncateTable(productionUuid, copyTableName, false));
+        String countAfterRefusal = ((List<List<String>>) execute(connectionUuid, QUERY_SESSION, MAIN, countSql, 0).getResults().getFirst().get(QueryKeyEnum.ROWS)).getFirst().getFirst();
+        String truncateSql = truncateTable(productionUuid, copyTableName, true);
+        String countAfterTruncate = ((List<List<String>>) execute(connectionUuid, QUERY_SESSION, MAIN, countSql, 0).getResults().getFirst().get(QueryKeyEnum.ROWS)).getFirst().getFirst();
+
+        assertEquals(ExceptionEnum.CODE_PRECONDITION_REQUIRED, notConfirmed.getCode());
+        assertNotEquals("0", countAfterRefusal);
+        assertEquals("DELETE FROM \"%s\"".formatted(copyTableName), truncateSql);
+        assertEquals("0", countAfterTruncate);
+        dropTable(connectionUuid, copyTableName, false);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void testDropTablesAsksForConfirmationOnProductionAndDropsThemAll() throws SQLException, IOException {
+        List<String> copyTableNames = List.of(
+            DuplicateTableService.getInstance().invoke(DuplicateTableDto.fromPrimitives(Primitives.of(
+                "connectionUuid", connectionUuid, "sessionKey", EXPLORER_SESSION, "databaseName", MAIN, "tableName", "customers", "copyTableName", "customers_group_a"
+            ))).getCopyTableName(),
+            DuplicateTableService.getInstance().invoke(DuplicateTableDto.fromPrimitives(Primitives.of(
+                "connectionUuid", connectionUuid, "sessionKey", EXPLORER_SESSION, "databaseName", MAIN, "tableName", "customers", "copyTableName", "customers_group_b"
+            ))).getCopyTableName()
+        );
+        String productionUuid = createConnection(Primitives.of(
+            "connectionName", "lite-prod-drop-group", "dbEngine", "sqlite", "databaseName", sqliteFile.toString(), "isProduction", true
+        ));
+        String countSql = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name LIKE 'customers_group_%'";
+
+        ExplorerException notConfirmed = assertThrows(ExplorerException.class, () -> dropTables(productionUuid, copyTableNames, false));
+        String countAfterRefusal = ((List<List<String>>) execute(connectionUuid, QUERY_SESSION, MAIN, countSql, 0).getResults().getFirst().get(QueryKeyEnum.ROWS)).getFirst().getFirst();
+        DropTablesResultDto dropTablesResultDto = dropTables(productionUuid, copyTableNames, true);
+        String countAfterDrop = ((List<List<String>>) execute(connectionUuid, QUERY_SESSION, MAIN, countSql, 0).getResults().getFirst().get(QueryKeyEnum.ROWS)).getFirst().getFirst();
+        ExplorerException withoutTables = assertThrows(ExplorerException.class, () -> dropTables(connectionUuid, List.of(" "), true));
+
+        assertEquals(ExceptionEnum.CODE_PRECONDITION_REQUIRED, notConfirmed.getCode());
+        assertEquals("2", countAfterRefusal);
+        assertEquals(2, dropTablesResultDto.getDroppedTables());
+        assertEquals("DROP TABLE \"customers_group_a\";\nDROP TABLE \"customers_group_b\"", dropTablesResultDto.getDropSql());
+        assertEquals("0", countAfterDrop);
+        assertEquals(ExceptionEnum.CODE_BAD_REQUEST, withoutTables.getCode());
+    }
+
+    /**
+     * "Vaciar BD" en un fichero aparte (el de los demas tests se queda como esta): se van las tablas y la vista, el
+     * fichero sigue; en produccion pide confirmacion antes.
+     */
+    @Test
+    void testEmptyDatabaseDropsTablesAndViewsAndAsksForConfirmationOnProduction() throws SQLException, IOException {
+        Path emptyFile = Path.of("target", "aidbs-it-empty-database.sqlite").toAbsolutePath();
+        Files.deleteIfExists(emptyFile);
+        Files.createFile(emptyFile);
+        String emptyUuid = createConnection(Primitives.of("connectionName", "lite-empty", "dbEngine", "sqlite", "databaseName", emptyFile.toString()));
+        String productionUuid = createConnection(Primitives.of(
+            "connectionName", "lite-empty-prod", "dbEngine", "sqlite", "databaseName", emptyFile.toString(), "isProduction", true
+        ));
+        String emptySession = "ctab-lite-empty:query-1";
+        execute(emptyUuid, emptySession, MAIN, "CREATE TABLE a_parent (id INTEGER PRIMARY KEY)", 0);
+        execute(emptyUuid, emptySession, MAIN, "CREATE TABLE b_child (id INTEGER PRIMARY KEY AUTOINCREMENT, parent_id INTEGER REFERENCES a_parent (id))", 0);
+        execute(emptyUuid, emptySession, MAIN, "INSERT INTO a_parent VALUES (1)", 0);
+        execute(emptyUuid, emptySession, MAIN, "INSERT INTO b_child (parent_id) VALUES (1)", 0);
+        execute(emptyUuid, emptySession, MAIN, "CREATE VIEW v_children AS SELECT * FROM b_child", 0);
+        String countSql = "SELECT COUNT(*) FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%'";
+
+        ExplorerException notConfirmed = assertThrows(ExplorerException.class, () -> emptyDatabase(productionUuid, false));
+        String countAfterRefusal = getFirstCell(emptyUuid, emptySession, countSql);
+        EmptyDatabaseResultDto emptyDatabaseResultDto = emptyDatabase(productionUuid, true);
+        String countAfterEmpty = getFirstCell(emptyUuid, emptySession, countSql);
+
+        assertEquals(ExceptionEnum.CODE_PRECONDITION_REQUIRED, notConfirmed.getCode());
+        assertEquals("3", countAfterRefusal);
+        assertEquals(2, emptyDatabaseResultDto.getDroppedTables());
+        assertEquals(1, emptyDatabaseResultDto.getDroppedViews());
+        assertEquals("DROP VIEW \"v_children\";\nDROP TABLE \"a_parent\";\nDROP TABLE \"b_child\"", emptyDatabaseResultDto.getEmptySql());
+        assertEquals("0", countAfterEmpty);
+        assertTrue(Files.exists(emptyFile));
+    }
+
+    private static EmptyDatabaseResultDto emptyDatabase(String connectionUuid, boolean isConfirmed) throws SQLException {
+        return EmptyDatabaseService.getInstance().invoke(EmptyDatabaseDto.fromPrimitives(Primitives.of(
+            "connectionUuid", connectionUuid, "sessionKey", EXPLORER_SESSION + ":" + connectionUuid, "databaseName", MAIN, "isConfirmed", isConfirmed
+        )));
+    }
+
+    private static DropTablesResultDto dropTables(String connectionUuid, List<String> tableNames, boolean isConfirmed) throws SQLException {
+        return DropTablesService.getInstance().invoke(DropTablesDto.fromPrimitives(Primitives.of(
+            "connectionUuid", connectionUuid, "sessionKey", EXPLORER_SESSION + ":" + connectionUuid, "databaseName", MAIN,
+            "tableNames", tableNames, "isConfirmed", isConfirmed
+        )));
+    }
+
+    private static String truncateTable(String connectionUuid, String tableName, boolean isConfirmed) throws SQLException {
+        return TruncateTableService.getInstance().invoke(TruncateTableDto.fromPrimitives(Primitives.of(
+            "connectionUuid", connectionUuid, "sessionKey", EXPLORER_SESSION + ":" + connectionUuid, "databaseName", MAIN,
+            "tableName", tableName, "isConfirmed", isConfirmed
+        ))).getTruncateSql();
     }
 
     private static String dropTable(String connectionUuid, String tableName, boolean isConfirmed) throws SQLException {

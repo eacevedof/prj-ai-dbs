@@ -307,8 +307,8 @@ msgstr "E set di karakter i e kolashon ta pa tabelnan nobo: esnan ku ta eksistí
 msgid "SQL que se va a ejecutar"
 msgstr "SQL ku lo wòrdu ehekutá"
 
-msgid "Altering databases only works with MySQL/MariaDB for now: the connection is {0}"
-msgstr "Kambia BD ta funshoná solamente ku MySQL/MariaDB pa awor: e konekshon ta {0}"
+msgid "Altering databases only works with MySQL/MariaDB, PostgreSQL and SQL Server: the connection is {0}"
+msgstr "Kambia BD ta funshoná solamente ku MySQL/MariaDB, PostgreSQL i SQL Server: e konekshon ta {0}"
 
 msgid "Database {0} not found"
 msgstr "No a haña BD {0}"
@@ -517,3 +517,96 @@ msgstr "Eliminá BD (Archivonan: e BD ta e mapa; e archivonan ta wòrdu eliminá
 
 msgid "Eliminar BD (SQLite: main no se puede eliminar; se borra el fichero en el disco)"
 msgstr "Eliminá BD (SQLite: main no por wòrdu eliminá; e archivo ta wòrdu eliminá riba e disko)"
+
+msgid "Vaciar tabla (TRUNCATE)..."
+msgstr "Basha tabel (TRUNCATE)..."
+
+msgid "¿Vaciar la tabla {0} de {1}? Se borran todas sus filas y no se puede deshacer."
+msgstr "Basha tabel {0} di {1}? Tur su filanan ta wòrdu eliminá i esaki no por wòrdu kanselá."
+
+msgid "Vaciando {0}..."
+msgstr "Ta basha {0}..."
+
+msgid "Tabla vaciada: {0}"
+msgstr "Tabel bashá: {0}"
+
+msgid "{0} is a production connection: table {1} will be emptied (all its rows deleted)"
+msgstr "{0} ta un konekshon di produkshon: tabel {1} lo wòrdu bashá (tur su filanan eliminá)"
+
+msgid "Eliminar las {0} tablas seleccionadas... (Supr)"
+msgstr "Eliminá e {0} tabelnan selektá... (Del)"
+
+msgid "Eliminar tablas..."
+msgstr "Eliminá tabelnan..."
+
+msgid "¿Eliminar estas {0} tablas de {1}? Se borran también sus datos y no se puede deshacer.\n\n{2}"
+msgstr "Eliminá e {0} tabelnan aki di {1}? Nan datonan tambe ta wòrdu eliminá i esaki no por wòrdu kanselá.\n\n{2}"
+
+msgid "Eliminando {0} tablas..."
+msgstr "Ta eliminá {0} tabel..."
+
+msgid "Tablas eliminadas: {0}"
+msgstr "Tabelnan eliminá: {0}"
+
+msgid "... y {0} más"
+msgstr "... i {0} mas"
+
+msgid "{0} is a production connection: {1} tables of {2} will be dropped with all their data"
+msgstr "{0} ta un konekshon di produkshon: {1} tabel di {2} lo wòrdu eliminá ku tur nan datonan"
+
+msgid "Copiar tablas a otro servidor/BD..."
+msgstr "Kopia tabelnan na otro server/BD..."
+
+msgid "Copiar las {0} tablas seleccionadas a otro servidor/BD..."
+msgstr "Kopia e {0} tabelnan selektá na otro server/BD..."
+
+msgid "Vaciar BD..."
+msgstr "Basha BD..."
+
+msgid "Vaciar BD (eliminar todas sus tablas y vistas)..."
+msgstr "Basha BD (eliminá tur su tabelnan i bistanan)..."
+
+msgid "Vaciar BD (Ficheros: las tablas son los ficheros de la carpeta; se borran en el disco)"
+msgstr "Basha BD (Archivonan: e tabelnan ta e archivonan di e mapa; nan ta wòrdu eliminá riba e disko)"
+
+msgid "Se eliminan todas las tablas y vistas de la BD {0} con sus datos; la BD se queda vacía. No se puede deshacer."
+msgstr "Tur tabel i bista di BD {0} ta wòrdu eliminá ku nan datonan; e BD ta keda bashí. Esaki no por wòrdu kanselá."
+
+msgid "BD vaciada: {0} ({1} tablas y {2} vistas eliminadas)"
+msgstr "BD bashá: {0} ({1} tabel i {2} bista eliminá)"
+
+msgid "{0} is a system database of the server: it cannot be emptied from here"
+msgstr "{0} ta un BD di sistema di e server: e no por wòrdu bashá for di aki"
+
+msgid "{0} is a production connection: all the tables and views of database {1} will be dropped with their data"
+msgstr "{0} ta un konekshon di produkshon: tur tabel i bista di BD {1} lo wòrdu eliminá ku nan datonan"
+
+msgid "Alterar BD (propietario, comentario...)"
+msgstr "Kambia BD (doño, komentario...)"
+
+msgid "Alterar BD (cotejamiento, solo lectura...)"
+msgstr "Kambia BD (kolashon, solamente lesa...)"
+
+msgid "Alterar BD (Ficheros: la BD es la carpeta de la conexión, no tiene opciones)"
+msgstr "Kambia BD (Archivonan: e BD ta e mapa di e konekshon, e no tin opshon)"
+
+msgid "Alterar BD (SQLite: la BD es un fichero, no tiene opciones que cambiar)"
+msgstr "Kambia BD (SQLite: e BD ta un archivo, e no tin opshon pa kambia)"
+
+msgid "En PostgreSQL la BD del árbol es un esquema: se cambian su propietario y su comentario."
+msgstr "Den PostgreSQL e BD di e palu ta un skema: su doño i su komentario ta wòrdu kambiá."
+
+msgid "Cambiar el cotejamiento o el modo de solo lectura echa a las demás sesiones de la BD. El cotejamiento nuevo es el de las columnas nuevas: las que ya existen no cambian."
+msgstr "Kambia e kolashon òf e modo di solamente lesa ta saka e otro seshonnan for di e BD. E kolashon nobo ta esun di e kolumnanan nobo: esnan ku ta eksistí kaba no ta kambia."
+
+msgid "Duplicar BD (solo tablas)..."
+msgstr "Duplicá BD (solamente tabelnan)..."
+
+msgid "Duplicar BD (solo tablas, a otro fichero .sqlite junto a este)..."
+msgstr "Duplicá BD (solamente tabelnan, pa otro archivo .sqlite banda di esaki)..."
+
+msgid "Duplicar BD (Ficheros: la BD es la carpeta; se copia en el disco)"
+msgstr "Duplicá BD (Archivonan: e BD ta e mapa; e ta wòrdu kopiá riba e disko)"
+
+msgid "{0} is a system database of the server: it cannot be altered from here"
+msgstr "{0} ta un BD di sistema di e server: e no por wòrdu kambiá for di aki"

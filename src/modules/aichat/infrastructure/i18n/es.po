@@ -27,3 +27,88 @@ msgstr "Error de la API ({0}): {1}"
 
 msgid "Could not connect to {0}: {1}"
 msgstr "No se pudo conectar con {0}: {1}"
+
+msgid "The SQL is empty"
+msgstr "El SQL está vacío"
+
+msgid "Only one statement per call"
+msgstr "Solo se admite una sentencia por llamada"
+
+msgid "{0} is required"
+msgstr "{0} es obligatorio"
+
+msgid "Choose at least one open connection"
+msgstr "Elige al menos una conexión abierta"
+
+msgid "The AI model is not configured"
+msgstr "La IA no tiene modelo configurado"
+
+msgid "The limit of {0} steps was reached without a final answer"
+msgstr "Se alcanzó el límite de {0} pasos sin respuesta final"
+
+msgid "The API response has no choices"
+msgstr "La respuesta de la API no trae opciones"
+
+msgid "The API returned a tool call without a function"
+msgstr "La API ha devuelto una llamada a herramienta sin función"
+
+msgid "connection not allowed: {0}; call list_connections"
+msgstr "conexión no permitida: {0}; llama a list_connections"
+
+msgid "{0} only works on SQL connections"
+msgstr "{0} solo funciona con conexiones SQL"
+
+msgid "unknown tool: {0}"
+msgstr "herramienta desconocida: {0}"
+
+msgid "invalid JSON arguments"
+msgstr "argumentos JSON no válidos"
+
+msgid "cancelled"
+msgstr "cancelado"
+
+msgid "the statement returned no result"
+msgstr "la sentencia no devolvió resultado"
+
+msgid "connections"
+msgstr "conexiones"
+
+msgid "databases of the connection"
+msgstr "BD de la conexión"
+
+msgid "databases of {0}"
+msgstr "BD de {0}"
+
+msgid "tables of {0}"
+msgstr "tablas de {0}"
+
+msgid "columns of {0}"
+msgstr "columnas de {0}"
+
+msgid "the user did not allow this write on {0}; do not retry it unless the user asks you to"
+msgstr "el usuario no ha permitido esta escritura en {0}; no la repitas salvo que te lo pida"
+
+msgid "OK: {0} rows affected"
+msgstr "OK: {0} filas afectadas"
+
+
+msgid "writes are blocked on {0}: the server cannot keep this session read-only; tell the user to enable them in Configure AI if they want you to write here"
+msgstr "las escrituras están bloqueadas en {0}: el servidor no puede mantener esta sesión en solo lectura; dile al usuario que las active en Configurar IA si quiere que escribas aquí"
+
+msgid "The command is empty"
+msgstr "El comando está vacío"
+
+msgid "{0} only works on Redis and MongoDB connections; use run_sql here"
+msgstr "{0} solo funciona con conexiones Redis y MongoDB; aquí usa run_sql"
+
+msgid "invalid Redis database index: {0}"
+msgstr "índice de BD de Redis no válido: {0}"
+
+msgid "... (output cut at {0} characters)"
+msgstr "... (salida cortada a {0} caracteres)"
+
+msgid "You must accept sending your data to the AI provider before chatting"
+msgstr "Debes aceptar el envío de tus datos al proveedor de IA antes de chatear"
+
+msgid "The API key contains line breaks or other characters that cannot be sent"
+msgstr "La API key contiene saltos de línea u otros caracteres que no se pueden enviar"

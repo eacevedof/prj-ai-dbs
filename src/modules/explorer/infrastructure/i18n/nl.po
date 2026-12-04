@@ -307,8 +307,8 @@ msgstr "De tekenset en sortering gelden voor nieuwe tabellen: bestaande tabellen
 msgid "SQL que se va a ejecutar"
 msgstr "SQL dat wordt uitgevoerd"
 
-msgid "Altering databases only works with MySQL/MariaDB for now: the connection is {0}"
-msgstr "Databases wijzigen werkt voorlopig alleen met MySQL/MariaDB: de verbinding is {0}"
+msgid "Altering databases only works with MySQL/MariaDB, PostgreSQL and SQL Server: the connection is {0}"
+msgstr "Databases wijzigen werkt alleen met MySQL/MariaDB, PostgreSQL en SQL Server: de verbinding is {0}"
 
 msgid "Database {0} not found"
 msgstr "Database {0} niet gevonden"
@@ -517,3 +517,96 @@ msgstr "Database verwijderen (Bestanden: de database is de map; verwijder de bes
 
 msgid "Eliminar BD (SQLite: main no se puede eliminar; se borra el fichero en el disco)"
 msgstr "Database verwijderen (SQLite: main kan niet worden verwijderd; verwijder het bestand op de schijf)"
+
+msgid "Vaciar tabla (TRUNCATE)..."
+msgstr "Tabel leegmaken (TRUNCATE)..."
+
+msgid "¿Vaciar la tabla {0} de {1}? Se borran todas sus filas y no se puede deshacer."
+msgstr "Tabel {0} van {1} leegmaken? Alle rijen worden verwijderd en dit kan niet ongedaan worden gemaakt."
+
+msgid "Vaciando {0}..."
+msgstr "{0} leegmaken..."
+
+msgid "Tabla vaciada: {0}"
+msgstr "Tabel leeggemaakt: {0}"
+
+msgid "{0} is a production connection: table {1} will be emptied (all its rows deleted)"
+msgstr "{0} is een productieverbinding: tabel {1} wordt leeggemaakt (alle rijen verwijderd)"
+
+msgid "Eliminar las {0} tablas seleccionadas... (Supr)"
+msgstr "De {0} geselecteerde tabellen verwijderen... (Del)"
+
+msgid "Eliminar tablas..."
+msgstr "Tabellen verwijderen..."
+
+msgid "¿Eliminar estas {0} tablas de {1}? Se borran también sus datos y no se puede deshacer.\n\n{2}"
+msgstr "Deze {0} tabellen van {1} verwijderen? Ook hun gegevens worden verwijderd en dit kan niet ongedaan worden gemaakt.\n\n{2}"
+
+msgid "Eliminando {0} tablas..."
+msgstr "{0} tabellen verwijderen..."
+
+msgid "Tablas eliminadas: {0}"
+msgstr "Tabellen verwijderd: {0}"
+
+msgid "... y {0} más"
+msgstr "... en nog {0}"
+
+msgid "{0} is a production connection: {1} tables of {2} will be dropped with all their data"
+msgstr "{0} is een productieverbinding: {1} tabellen van {2} worden met al hun gegevens verwijderd"
+
+msgid "Copiar tablas a otro servidor/BD..."
+msgstr "Tabellen kopiëren naar andere server/database..."
+
+msgid "Copiar las {0} tablas seleccionadas a otro servidor/BD..."
+msgstr "De {0} geselecteerde tabellen kopiëren naar andere server/database..."
+
+msgid "Vaciar BD..."
+msgstr "Database leegmaken..."
+
+msgid "Vaciar BD (eliminar todas sus tablas y vistas)..."
+msgstr "Database leegmaken (alle tabellen en views verwijderen)..."
+
+msgid "Vaciar BD (Ficheros: las tablas son los ficheros de la carpeta; se borran en el disco)"
+msgstr "Database leegmaken (Bestanden: de tabellen zijn de bestanden in de map; verwijder ze op de schijf)"
+
+msgid "Se eliminan todas las tablas y vistas de la BD {0} con sus datos; la BD se queda vacía. No se puede deshacer."
+msgstr "Alle tabellen en views van database {0} worden met hun gegevens verwijderd; de database blijft leeg bestaan. Dit kan niet ongedaan worden gemaakt."
+
+msgid "BD vaciada: {0} ({1} tablas y {2} vistas eliminadas)"
+msgstr "Database leeggemaakt: {0} ({1} tabellen en {2} views verwijderd)"
+
+msgid "{0} is a system database of the server: it cannot be emptied from here"
+msgstr "{0} is een systeemdatabase van de server: deze kan hier niet worden leeggemaakt"
+
+msgid "{0} is a production connection: all the tables and views of database {1} will be dropped with their data"
+msgstr "{0} is een productieverbinding: alle tabellen en views van database {1} worden met hun gegevens verwijderd"
+
+msgid "Alterar BD (propietario, comentario...)"
+msgstr "Database wijzigen (eigenaar, opmerking...)"
+
+msgid "Alterar BD (cotejamiento, solo lectura...)"
+msgstr "Database wijzigen (sortering, alleen-lezen...)"
+
+msgid "Alterar BD (Ficheros: la BD es la carpeta de la conexión, no tiene opciones)"
+msgstr "Database wijzigen (Bestanden: de database is de map van de verbinding, zonder opties)"
+
+msgid "Alterar BD (SQLite: la BD es un fichero, no tiene opciones que cambiar)"
+msgstr "Database wijzigen (SQLite: de database is een bestand, zonder opties om te wijzigen)"
+
+msgid "En PostgreSQL la BD del árbol es un esquema: se cambian su propietario y su comentario."
+msgstr "In PostgreSQL is de database in de boom een schema: de eigenaar en de opmerking worden gewijzigd."
+
+msgid "Cambiar el cotejamiento o el modo de solo lectura echa a las demás sesiones de la BD. El cotejamiento nuevo es el de las columnas nuevas: las que ya existen no cambian."
+msgstr "Het wijzigen van de sortering of de alleen-lezen-modus verbreekt de andere sessies van de database. De nieuwe sortering geldt voor nieuwe kolommen: bestaande kolommen veranderen niet."
+
+msgid "Duplicar BD (solo tablas)..."
+msgstr "Database dupliceren (alleen tabellen)..."
+
+msgid "Duplicar BD (solo tablas, a otro fichero .sqlite junto a este)..."
+msgstr "Database dupliceren (alleen tabellen, naar een ander .sqlite-bestand naast dit bestand)..."
+
+msgid "Duplicar BD (Ficheros: la BD es la carpeta; se copia en el disco)"
+msgstr "Database dupliceren (Bestanden: de database is de map; kopieer die op de schijf)"
+
+msgid "{0} is a system database of the server: it cannot be altered from here"
+msgstr "{0} is een systeemdatabase van de server: deze kan hier niet worden gewijzigd"

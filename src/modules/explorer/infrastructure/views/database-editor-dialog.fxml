@@ -12,9 +12,9 @@
 <?import javafx.scene.layout.VBox?>
 <?import modules.shared.infrastructure.components.icons.AppIcon?>
 
-<!-- el "Alter Database" (MySQL/MariaDB): las opciones que cambia un ALTER DATABASE y el SQL que se va a ejecutar; las
-     que el servidor no da salen desactivadas -->
-<VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml" prefWidth="620" prefHeight="440" spacing="8"
+<!-- el "Alter Database" (MySQL/MariaDB, PostgreSQL, SQL Server): las opciones que cambia y el SQL que se va a ejecutar; las
+     que el motor o el servidor no dan salen desactivadas -->
+<VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml" prefWidth="620" prefHeight="480" spacing="8"
       styleClass="copy-dialog" fx:controller="modules.explorer.infrastructure.controllers.DatabaseEditorDialogController">
     <HBox spacing="8" alignment="CENTER_LEFT">
         <AppIcon name="database"/>
@@ -36,8 +36,10 @@
         <CheckBox fx:id="readOnlyCheckBox" text="%Nadie puede escribir en la BD (READ ONLY)" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
         <Label text="%Comentario" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
         <TextField fx:id="commentField" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+        <Label text="%Propietario" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="ownerComboBox" maxWidth="Infinity" visibleRowCount="20" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
     </GridPane>
-    <Label text="%El juego de caracteres y el cotejamiento son los de las tablas nuevas: las que ya existen no cambian." wrapText="true" styleClass="query-status"/>
+    <Label fx:id="noteLabel" wrapText="true" styleClass="query-status"/>
     <Label text="%SQL que se va a ejecutar" styleClass="copy-section"/>
     <StackPane fx:id="sqlContainer" VBox.vgrow="ALWAYS"/>
     <Label fx:id="statusLabel" wrapText="true" styleClass="query-status"/>

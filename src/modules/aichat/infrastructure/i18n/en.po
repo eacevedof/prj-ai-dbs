@@ -1,6 +1,84 @@
 # aidbs - modulo aichat - en (inglés)
 # clave = texto fuente (FXML %... o __(...) en Java)
 
+msgid "Conexiones abiertas"
+msgstr "Open connections"
+
+msgid "Abre una conexión para que la IA pueda consultarla"
+msgstr "Open a connection so the AI can query it"
+
+msgid "Todas"
+msgstr "All"
+
+msgid "Ninguna"
+msgstr "None"
+
+msgid "Configurar…"
+msgstr "Configure…"
+
+msgid "Configurar IA…"
+msgstr "Configure AI…"
+
+msgid "Escribe una pregunta (Ctrl+Enter para enviar)"
+msgstr "Type a question (Ctrl+Enter to send)"
+
+msgid "Enviar"
+msgstr "Send"
+
+msgid "Parar"
+msgstr "Stop"
+
+msgid "Parando…"
+msgstr "Stopping…"
+
+msgid "Nueva conversación"
+msgstr "New conversation"
+
+msgid "Chat con las BD"
+msgstr "Chat with the DBs"
+
+msgid "Pensando…"
+msgstr "Thinking…"
+
+msgid "Ejecutando…"
+msgstr "Running…"
+
+msgid "Tú"
+msgstr "You"
+
+msgid "IA"
+msgstr "AI"
+
+msgid "Respuesta parada"
+msgstr "Answer stopped"
+
+msgid "Modelo: {0}"
+msgstr "Model: {0}"
+
+msgid "sin configurar"
+msgstr "not set"
+
+msgid "Tokens: {0} entrada · {1} salida"
+msgstr "Tokens: {0} input · {1} output"
+
+msgid "La IA no está configurada."
+msgstr "The AI is not configured."
+
+msgid "Los nombres de tablas y columnas y las filas que la IA consulte se envían a {0}. ¿Continuar?"
+msgstr "Table and column names and the rows the AI queries are sent to {0}. Continue?"
+
+msgid "Marca al menos una conexión"
+msgstr "Tick at least one connection"
+
+msgid "PROD"
+msgstr "PROD"
+
+msgid "Copiar SQL"
+msgstr "Copy SQL"
+
+msgid "Copiar"
+msgstr "Copy"
+
 msgid "Configurar IA"
 msgstr "Configure AI"
 
@@ -39,3 +117,37 @@ msgstr "Connecting..."
 
 msgid "Conexión correcta: {0} modelos"
 msgstr "Connection OK: {0} models"
+
+msgid "Escritura IA"
+msgstr "AI writes"
+
+msgid "Marcado: la IA escribe sin preguntar. Desmarcado: pregunta antes de escribir"
+msgstr "Ticked: the AI writes without asking. Unticked: it asks before writing"
+
+msgid "Producción: la IA pregunta antes de cada escritura"
+msgstr "Production: the AI asks before every write"
+
+msgid "La IA quiere escribir"
+msgstr "The AI wants to write"
+
+msgid "Conexión: {0} · BD: {1}"
+msgstr "Connection: {0} · DB: {1}"
+
+msgid "Producción: se confirma cada escritura"
+msgstr "Production: every write is confirmed"
+
+msgid "Solo esta vez"
+msgstr "Only this time"
+
+msgid "Permitir en {0} toda la conversación"
+msgstr "Allow in {0} for the whole conversation"
+
+
+msgid "(por defecto)"
+msgstr "(default)"
+
+msgid "Permitir escrituras de la IA donde la sesión no puede ir en solo lectura (SQL Server, Redis, MongoDB, túnel HTTP)"
+msgstr "Allow AI writes where the session cannot be read-only (SQL Server, Redis, MongoDB, HTTP tunnel)"
+
+msgid "Aviso: con http:// la API key viaja sin cifrar."
+msgstr "Warning: with http:// the API key travels unencrypted."

@@ -294,3 +294,6 @@ msgstr "Open containing folder"
 
 msgid "No existe el fichero SQLite {0}. ¿Crearlo vacío y seguir?"
 msgstr "The SQLite file {0} does not exist. Create it empty and continue?"
+
+msgid "Bases de datos"
+msgstr "Databases"

@@ -363,3 +363,6 @@ msgstr "{0} is een map, geen SQLite-bestand"
 
 msgid "No existe el fichero SQLite {0}. ¿Crearlo vacío y seguir?"
 msgstr "Het SQLite-bestand {0} bestaat niet. Leeg aanmaken en doorgaan?"
+
+msgid "Bases de datos"
+msgstr "Databases"

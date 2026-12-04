@@ -363,3 +363,6 @@ msgstr "{0} ta un karpeta, no un archivo SQLite"
 
 msgid "No existe el fichero SQLite {0}. ¿Crearlo vacío y seguir?"
 msgstr "E archivo SQLite {0} no ta eksistí. Krea'é bashí i sigui?"
+
+msgid "Bases de datos"
+msgstr "Base di datonan"

@@ -353,3 +353,12 @@
 .info-tip {
     -fx-cursor: hand;
 }
+
+/* cabecera de un bloque de menu: apagada y sin accion, pero legible como titulo */
+.menu-item.menu-header:disabled {
+    -fx-opacity: 1;
+}
+
+.menu-item.menu-header > .label {
+    -fx-font-weight: bold;
+}

@@ -184,3 +184,7 @@
 .dialog-pane.production-alert > .header-panel {
     -fx-background-color: #8e1b1b;
 }
+
+.menu-item.menu-header > .label {
+    -fx-text-fill: #e0e0e0;
+}

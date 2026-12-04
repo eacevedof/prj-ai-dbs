@@ -1,5 +1,7 @@
 package modules.connections.infrastructure.controllers;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import javafx.scene.control.ContextMenu;
@@ -11,6 +13,7 @@ import modules.shared.infrastructure.components.icons.AppIconEnum;
 import modules.shared.infrastructure.controllers.ConnectionTreeHandler;
 import modules.shared.infrastructure.components.files.FolderOpenerComponent;
 import modules.shared.infrastructure.components.icons.AppIcon;
+import modules.shared.infrastructure.components.menus.MenuHeaderComponent;
 import static modules.shared.domain.Primitives.getBool;
 import static modules.shared.domain.Primitives.getTrimmedString;
 
@@ -50,17 +53,23 @@ final class ConnectionsPanelMenu {
         refreshMenuItem.setDisable(treeHandler == null);
         MenuItem createDatabaseMenuItem = getMenuItem(AppIconEnum.DATABASE_NEW, __("Crear BD..."), connectionItem, panel::onCreateDatabase);
         createDatabaseMenuItem.setDisable(treeHandler == null || !treeHandler.canCreateDatabase());
-        ContextMenu contextMenu = new ContextMenu(
-            openMenuItem, disconnectMenuItem, new SeparatorMenuItem(),
-            editMenuItem, cloneMenuItem, renameMenuItem, deleteMenuItem, new SeparatorMenuItem(),
-            createDatabaseMenuItem, refreshMenuItem
-        );
+        List<MenuItem> menuItems = new ArrayList<>(List.of(
+            MenuHeaderComponent.getInstance().getMenuHeaderItem(__("Conexión")),
+            openMenuItem, disconnectMenuItem, refreshMenuItem, new SeparatorMenuItem(),
+            cloneMenuItem, renameMenuItem, editMenuItem, new SeparatorMenuItem(),
+            deleteMenuItem, new SeparatorMenuItem()
+        ));
         String localPath = getLocalPath(panel.getConnection(connectionItem));
         if (!localPath.isEmpty()) {
             MenuItem openFolderMenuItem = getMenuItem(AppIconEnum.FOLDER, __("Abrir carpeta contenedora"), connectionItem, () -> panel.openContainingFolder(localPath));
             openFolderMenuItem.setDisable(FolderOpenerComponent.getInstance().getExistingFolder(localPath) == null);
-            contextMenu.getItems().add(openFolderMenuItem);
+            menuItems.add(openFolderMenuItem);
+            menuItems.add(new SeparatorMenuItem());
         }
+        menuItems.add(MenuHeaderComponent.getInstance().getMenuHeaderItem(__("Bases de datos")));
+        menuItems.add(createDatabaseMenuItem);
+        ContextMenu contextMenu = new ContextMenu();
+        contextMenu.getItems().setAll(menuItems);
         return contextMenu;
     }
 

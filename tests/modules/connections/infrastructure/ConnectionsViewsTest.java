@@ -1,5 +1,7 @@
 package modules.connections.infrastructure;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -10,6 +12,8 @@ import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeItem;
@@ -21,9 +25,11 @@ import org.junit.jupiter.api.Test;
 
 import modules.shared.domain.Primitives;
 import modules.shared.infrastructure.controllers.ConnectionTreeHandler;
+import modules.shared.infrastructure.components.menus.MenuHeaderComponent;
 import static modules.shared.domain.Primitives.getTrimmedString;
 
 import core.boot.DesktopApplication;
+import static core.config.Global.__;
 
 import testcase.AbstractTestCase;
 
@@ -32,6 +38,7 @@ import modules.workspace.application.getworkspacestate.GetWorkspaceStateDto;
 import modules.workspace.application.getworkspacestate.GetWorkspaceStateService;
 
 import modules.connections.domain.enums.ConnectionsKeyEnum;
+import modules.connections.domain.enums.DbEngineEnum;
 import modules.connections.application.createconnection.CreateConnectionDto;
 import modules.connections.application.createconnection.CreateConnectionService;
 import modules.connections.application.mothers.ConnectionPrimitivesMother;
@@ -104,6 +111,90 @@ final class ConnectionsViewsTest extends AbstractTestCase {
         assertEquals("cust", fakeTreeHandler.objectFilter);
         assertTrue(connectionItem.getChildren().isEmpty());
         assertEquals("cust", savedObjectFilter);
+    }
+
+    @Test
+    void testConnectionMenuIsGroupedInBlocks() throws Exception {
+        Path folder = Files.createDirectories(Path.of("target", "test-home", "ConnectionsViewsTest", "sqlite-folder").toAbsolutePath());
+        Map<String, Object> sqlitePrimitives = Primitives.merge(ConnectionPrimitivesMother.getValidLocal("menu-sqlite"), Primitives.of(
+            "dbEngine", DbEngineEnum.SQLITE, "host", "", "port", "", "userName", "", "databaseName", folder.toString()
+        ));
+        String sqliteUuid = getTrimmedString(CreateConnectionService.getInstance().invoke(CreateConnectionDto.fromPrimitives(sqlitePrimitives)).getConnection().get(ConnectionsKeyEnum.CONNECTION_UUID));
+        String mysqlUuid = getTrimmedString(CreateConnectionService.getInstance().invoke(
+            CreateConnectionDto.fromPrimitives(ConnectionPrimitivesMother.getValidLocal("menu-mysql"))
+        ).getConnection().get(ConnectionsKeyEnum.CONNECTION_UUID));
+
+        CompletableFuture<Map<String, Object>> menus = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                FXMLLoader fxmlLoader = new FXMLLoader(DesktopApplication.class.getResource("/modules/workspace/infrastructure/views/main-window.fxml"), core.config.TranslatorResourceBundle.getInstance());
+                Parent mainWindow = fxmlLoader.load();
+                new Scene(mainWindow);
+                mainWindow.applyCss();
+                ConnectionsPanelController panel = (ConnectionsPanelController) fxmlLoader.getNamespace().get("connectionsPanelController");
+                TreeView<?> connectionsTreeView = (TreeView<?>) mainWindow.lookup("#connectionsTreeView");
+                Map<String, Object> result = new java.util.HashMap<>();
+                List<MenuItem> sqliteClosed = panel.getConnectionMenuItems(sqliteUuid);
+                result.put("sqliteClosed", sqliteClosed);
+                result.put("mysqlClosed", panel.getConnectionMenuItems(mysqlUuid));
+                // casos 4: disparar una cabecera no cambia la fila elegida
+                TreeItem<?> mysqlRow = connectionsTreeView.getRoot().getChildren().stream()
+                    .filter(item -> item.getValue() instanceof Map<?, ?> value && mysqlUuid.equals(getTrimmedString(value.get(ConnectionsKeyEnum.CONNECTION_UUID))))
+                    .findFirst().orElseThrow();
+                connectionsTreeView.getSelectionModel().select((TreeItem) mysqlRow);
+                sqliteClosed.get(0).fire();
+                result.put("selectionUnchanged", connectionsTreeView.getSelectionModel().getSelectedItem() == mysqlRow);
+                panel.markConnectionOpen(sqliteUuid);
+                panel.attachTree(sqliteUuid, new FakeTreeHandler());
+                result.put("sqliteOpen", panel.getConnectionMenuItems(sqliteUuid));
+                panel.detachTree(sqliteUuid);
+                menus.complete(result);
+            }
+            catch (Exception e) {
+                menus.completeExceptionally(e);
+            }
+        });
+
+        Map<String, Object> result = menus.get(20, TimeUnit.SECONDS);
+        @SuppressWarnings("unchecked") List<MenuItem> sqliteClosed = (List<MenuItem>) result.get("sqliteClosed");
+        @SuppressWarnings("unchecked") List<MenuItem> mysqlClosed = (List<MenuItem>) result.get("mysqlClosed");
+        @SuppressWarnings("unchecked") List<MenuItem> sqliteOpen = (List<MenuItem>) result.get("sqliteOpen");
+
+        assertEquals(List.of(
+            __("Conexión"), __("Conectar"), __("Desconectar"), __("Refrescar (F5)"), "-",
+            __("Clonar"), __("Renombrar..."), __("Editar..."), "-",
+            __("Eliminar"), "-", __("Abrir carpeta contenedora"), "-",
+            __("Bases de datos"), __("Crear BD...")
+        ), getMenuTexts(sqliteClosed));
+        assertEquals(List.of(
+            __("Conexión"), __("Conectar"), __("Desconectar"), __("Refrescar (F5)"), "-",
+            __("Clonar"), __("Renombrar..."), __("Editar..."), "-",
+            __("Eliminar"), "-", __("Bases de datos"), __("Crear BD...")
+        ), getMenuTexts(mysqlClosed));
+        for (List<MenuItem> menuItems : List.of(sqliteClosed, mysqlClosed)) {
+            for (int headerIndex : List.of(0, menuItems.size() - 2)) {
+                MenuItem header = menuItems.get(headerIndex);
+                assertTrue(header.isDisable());
+                assertTrue(header.getOnAction() == null);
+                assertTrue(header.getStyleClass().contains(MenuHeaderComponent.STYLE_CLASS));
+            }
+        }
+        assertEquals(__("Bases de datos"), sqliteClosed.get(sqliteClosed.size() - 2).getText());
+        assertTrue(getMenuItemByText(sqliteClosed, __("Refrescar (F5)")).isDisable());
+        assertTrue(getMenuItemByText(sqliteClosed, __("Crear BD...")).isDisable());
+        assertTrue(result.get("selectionUnchanged") == Boolean.TRUE);
+        assertTrue(getMenuItemByText(sqliteOpen, __("Conectar")).isDisable());
+        assertTrue(getMenuItemByText(sqliteOpen, __("Eliminar (desconéctala antes)")).isDisable());
+        assertFalse(getMenuItemByText(sqliteOpen, __("Refrescar (F5)")).isDisable());
+        assertEquals(__("Conexión"), sqliteOpen.get(0).getText());
+    }
+
+    private static List<String> getMenuTexts(List<MenuItem> menuItems) {
+        return menuItems.stream().map(menuItem -> menuItem instanceof SeparatorMenuItem ? "-" : menuItem.getText()).toList();
+    }
+
+    private static MenuItem getMenuItemByText(List<MenuItem> menuItems, String text) {
+        return menuItems.stream().filter(menuItem -> text.equals(menuItem.getText())).findFirst().orElseThrow();
     }
 
     private static String waitForSavedState(String stateKey, String expectedValue) throws InterruptedException {

@@ -198,17 +198,15 @@ final class ExplorerTreeCellView {
             }
             case ExplorerNodeTypeEnum.TABLE -> addTableMenuItems(menuItems, onMenuShowing, treeItem, explorerNode);
             case ExplorerNodeTypeEnum.VIEW -> {
-                menuItems.add(getMenuItem(AppIconEnum.TABLE, __("Ver datos (F11)"), () -> tree.onShowTableData.accept(explorerNode.databaseName(), explorerNode.name())));
-                menuItems.add(getMenuItem(AppIconEnum.EXECUTE, __("SELECT en pestaña nueva"), () -> treeActions.executeColumnsSelect(explorerNode)));
-                menuItems.add(getMenuItem(AppIconEnum.INFO, __("Info: DDL, índices y tamaño"), () -> tree.onShowTableInfo.accept(explorerNode.databaseName(), explorerNode.name())));
-                menuItems.add(getMenuItem(AppIconEnum.PASTE, __("Insertar nombre en el editor"), () -> tree.onInsertText.accept(tree.getQuotedIdentifier(explorerNode.name()))));
+                menuItems.add(getShowDataMenuItem(explorerNode));
+                menuItems.add(getSelectMenuItem(explorerNode));
+                menuItems.add(getInfoMenuItem(explorerNode));
+                menuItems.add(getInsertNameMenuItem(explorerNode));
                 addDefinitionMenuItem(menuItems, explorerNode);
             }
             case ExplorerNodeTypeEnum.PROCEDURE, ExplorerNodeTypeEnum.FUNCTION, ExplorerNodeTypeEnum.TRIGGER -> addDefinitionMenuItem(menuItems, explorerNode);
             case ExplorerNodeTypeEnum.COLUMN -> {
-                menuItems.add(getMenuItem(
-                    AppIconEnum.PASTE, __("Insertar nombre en el editor"), () -> tree.onInsertText.accept(tree.getQuotedIdentifier(explorerNode.name()))
-                ));
+                menuItems.add(getInsertNameMenuItem(explorerNode));
                 menuItems.add(getMenuItem(AppIconEnum.EDIT, __("Cambiar nombre... (F2)"), () -> treeActions.renameColumn(treeItem, explorerNode, null, false)));
             }
             default -> {
@@ -227,10 +225,10 @@ final class ExplorerTreeCellView {
      */
     private void addDatabaseMenuItems(List<MenuItem> menuItems, TreeItem<Object> treeItem, ExplorerNode explorerNode) {
         menuItems.add(MenuHeaderComponent.getInstance().getMenuHeaderItem(__("Base de datos")));
-        menuItems.add(getMenuItem(AppIconEnum.REFRESH, __("Refrescar (F5)"), () -> tree.refresh(treeItem)));
+        menuItems.add(getRefreshMenuItem(treeItem));
         menuItems.add(new SeparatorMenuItem());
         menuItems.add(getMenuItem(AppIconEnum.DATABASE, __("Usar esta BD"), () -> tree.onUseDatabase.accept(explorerNode.databaseName())));
-        menuItems.add(getMenuItem(AppIconEnum.COPY, __("Copiar nombre"), () -> copyToClipboard(explorerNode.name())));
+        menuItems.add(getCopyNameMenuItem(explorerNode));
         addDefinitionMenuItem(menuItems, explorerNode);
         menuItems.add(new SeparatorMenuItem());
         menuItems.add(getRenameDatabaseMenuItem(explorerNode));
@@ -259,7 +257,7 @@ final class ExplorerTreeCellView {
      */
     private void addTablesFolderMenuItems(List<MenuItem> menuItems, List<Runnable> onMenuShowing, TreeItem<Object> treeItem, ExplorerNode explorerNode) {
         menuItems.add(MenuHeaderComponent.getInstance().getMenuHeaderItem(__("Tablas")));
-        menuItems.add(getMenuItem(AppIconEnum.REFRESH, __("Refrescar (F5)"), () -> tree.refresh(treeItem)));
+        menuItems.add(getRefreshMenuItem(treeItem));
         menuItems.add(new SeparatorMenuItem());
         addCreateTableMenuItem(menuItems, treeItem, explorerNode);
         // las tablas que se ven en la carpeta (con el filtro de objetos, solo las que lo pasan)
@@ -276,14 +274,14 @@ final class ExplorerTreeCellView {
      */
     private void addTableMenuItems(List<MenuItem> menuItems, List<Runnable> onMenuShowing, TreeItem<Object> treeItem, ExplorerNode explorerNode) {
         menuItems.add(MenuHeaderComponent.getInstance().getMenuHeaderItem(__("Tabla")));
-        menuItems.add(getMenuItem(AppIconEnum.REFRESH, __("Refrescar (F5)"), () -> tree.refresh(treeItem)));
+        menuItems.add(getRefreshMenuItem(treeItem));
         menuItems.add(new SeparatorMenuItem());
-        menuItems.add(getMenuItem(AppIconEnum.TABLE, __("Ver datos (F11)"), () -> tree.onShowTableData.accept(explorerNode.databaseName(), explorerNode.name())));
-        menuItems.add(getMenuItem(AppIconEnum.EXECUTE, __("SELECT en pestaña nueva"), () -> treeActions.executeColumnsSelect(explorerNode)));
-        menuItems.add(getMenuItem(AppIconEnum.PASTE, __("Insertar nombre en el editor"), () -> tree.onInsertText.accept(tree.getQuotedIdentifier(explorerNode.name()))));
-        menuItems.add(getMenuItem(AppIconEnum.COPY, __("Copiar nombre"), () -> copyToClipboard(explorerNode.name())));
+        menuItems.add(getShowDataMenuItem(explorerNode));
+        menuItems.add(getSelectMenuItem(explorerNode));
+        menuItems.add(getInsertNameMenuItem(explorerNode));
+        menuItems.add(getCopyNameMenuItem(explorerNode));
         menuItems.add(new SeparatorMenuItem());
-        menuItems.add(getMenuItem(AppIconEnum.INFO, __("Info: DDL, índices y tamaño"), () -> tree.onShowTableInfo.accept(explorerNode.databaseName(), explorerNode.name())));
+        menuItems.add(getInfoMenuItem(explorerNode));
         addDefinitionMenuItem(menuItems, explorerNode);
         menuItems.add(new SeparatorMenuItem());
         menuItems.add(getMenuItem(AppIconEnum.EDIT, __("Cambiar nombre... (F2)"), () -> treeActions.renameTable(treeItem, explorerNode, false)));
@@ -316,10 +314,10 @@ final class ExplorerTreeCellView {
      */
     private void addCommonMenuItems(List<MenuItem> menuItems, TreeItem<Object> treeItem, ExplorerNode explorerNode) {
         if (!ExplorerNodeTypeEnum.FOLDER.equals(explorerNode.type())) {
-            menuItems.add(getMenuItem(AppIconEnum.COPY, __("Copiar nombre"), () -> copyToClipboard(explorerNode.name())));
+            menuItems.add(getCopyNameMenuItem(explorerNode));
         }
         menuItems.add(new SeparatorMenuItem());
-        menuItems.add(getMenuItem(AppIconEnum.REFRESH, __("Refrescar (F5)"), () -> tree.refresh(treeItem)));
+        menuItems.add(getRefreshMenuItem(treeItem));
     }
 
     /**
@@ -342,6 +340,30 @@ final class ExplorerTreeCellView {
         String showCreateLabel = objectDefinitionSqlBuilder.getShowCreateLabel(explorerNode.type());
         String menuLabel = showCreateLabel.isEmpty() ? __("Ver definición") : showCreateLabel;
         menuItems.add(getMenuItem(AppIconEnum.QUERY, menuLabel, () -> tree.onExecuteInNewTab.accept(definitionSql)));
+    }
+
+    private MenuItem getRefreshMenuItem(TreeItem<Object> treeItem) {
+        return getMenuItem(AppIconEnum.REFRESH, __("Refrescar (F5)"), () -> tree.refresh(treeItem));
+    }
+
+    private MenuItem getCopyNameMenuItem(ExplorerNode explorerNode) {
+        return getMenuItem(AppIconEnum.COPY, __("Copiar nombre"), () -> copyToClipboard(explorerNode.name()));
+    }
+
+    private MenuItem getShowDataMenuItem(ExplorerNode explorerNode) {
+        return getMenuItem(AppIconEnum.TABLE, __("Ver datos (F11)"), () -> tree.onShowTableData.accept(explorerNode.databaseName(), explorerNode.name()));
+    }
+
+    private MenuItem getSelectMenuItem(ExplorerNode explorerNode) {
+        return getMenuItem(AppIconEnum.EXECUTE, __("SELECT en pestaña nueva"), () -> treeActions.executeColumnsSelect(explorerNode));
+    }
+
+    private MenuItem getInfoMenuItem(ExplorerNode explorerNode) {
+        return getMenuItem(AppIconEnum.INFO, __("Info: DDL, índices y tamaño"), () -> tree.onShowTableInfo.accept(explorerNode.databaseName(), explorerNode.name()));
+    }
+
+    private MenuItem getInsertNameMenuItem(ExplorerNode explorerNode) {
+        return getMenuItem(AppIconEnum.PASTE, __("Insertar nombre en el editor"), () -> tree.onInsertText.accept(tree.getQuotedIdentifier(explorerNode.name())));
     }
 
     private MenuItem getMenuItem(String iconName, String text, Runnable action) {

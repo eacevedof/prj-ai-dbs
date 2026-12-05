@@ -243,11 +243,24 @@ final class ExplorerTreeCellViewTest extends AbstractTestCase {
     }
 
     private List<MenuItem> getMenuItems(String dbEngine, ExplorerNode explorerNode) throws Exception {
+        return buildMenuItems(dbEngine, false, explorerNode);
+    }
+
+    private List<MenuItem> getFilesMenuItems(ExplorerNode explorerNode) throws Exception {
+        return buildMenuItems(SqlDialect.SQLITE, true, explorerNode);
+    }
+
+    /**
+     * Cada llamada crea su propio arbol (getInstance devuelve una instancia nueva) con el motor y el tipo de conexion
+     * que se piden.
+     */
+    private List<MenuItem> buildMenuItems(String dbEngine, boolean isFilesConnection, ExplorerNode explorerNode) throws Exception {
         CompletableFuture<List<MenuItem>> menuItemsFuture = new CompletableFuture<>();
         Platform.runLater(() -> {
             try {
                 ExplorerTreeController tree = ExplorerTreeController.getInstance();
                 tree.dbEngine = dbEngine;
+                tree.isFilesConnection = isFilesConnection;
                 TreeCell<Object> treeCell = new TreeCell<>();
                 tree.updateCell(treeCell, new TreeItem<>(explorerNode));
                 menuItemsFuture.complete(List.copyOf(treeCell.getContextMenu().getItems()));
@@ -265,24 +278,6 @@ final class ExplorerTreeCellViewTest extends AbstractTestCase {
             menuTexts.add(menuItem instanceof SeparatorMenuItem ? "-" : menuItem.getText());
         }
         return menuTexts;
-    }
-
-    private List<MenuItem> getFilesMenuItems(ExplorerNode explorerNode) throws Exception {
-        CompletableFuture<List<MenuItem>> menuItemsFuture = new CompletableFuture<>();
-        Platform.runLater(() -> {
-            try {
-                ExplorerTreeController tree = ExplorerTreeController.getInstance();
-                tree.dbEngine = SqlDialect.SQLITE;
-                tree.isFilesConnection = true;
-                TreeCell<Object> treeCell = new TreeCell<>();
-                tree.updateCell(treeCell, new TreeItem<>(explorerNode));
-                menuItemsFuture.complete(List.copyOf(treeCell.getContextMenu().getItems()));
-            }
-            catch (Exception e) {
-                menuItemsFuture.completeExceptionally(e);
-            }
-        });
-        return menuItemsFuture.get(20, TimeUnit.SECONDS);
     }
 
     private List<Integer> getDisabledIndexes(List<MenuItem> menuItems) {

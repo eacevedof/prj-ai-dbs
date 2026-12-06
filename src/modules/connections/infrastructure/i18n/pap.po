@@ -193,6 +193,9 @@ msgstr "SQLite via e tunel HTTP: Archivo ta e klave den e lista di base di dato 
 msgid "SQLite local: Fichero es la ruta del .sqlite. Si es una carpeta, al guardar se crea dentro un .sqlite vacío."
 msgstr "SQLite lokal: Archivo ta e ruta di e .sqlite. Si e ta un mapa, ora di warda ta krea un .sqlite bashí aden."
 
+msgid "SQLite por SSH: Fichero es la ruta del .sqlite en el servidor; hace falta sqlite3 allí. Solo lectura."
+msgstr "SQLite via SSH: Archivo ta e ruta di e .sqlite riba e server; mester di sqlite3 einan. Solo lesa."
+
 msgid "Va por el túnel SSH (pestaña SSH): Host y Puerto son la BD vista desde el servidor SSH."
 msgstr "Ta bai via e tunel SSH (pestaña SSH): Host i Pòrt ta e base di dato manera e sèrvidor SSH ta mir'é."
 
@@ -261,9 +264,6 @@ msgstr "mester kuminsá ku http:// òf https://"
 
 msgid "use either the SSH tunnel or the HTTP tunnel, not both"
 msgstr "usa e tunel SSH òf e tunel HTTP, no tur dos"
-
-msgid "an SSH tunnel does not apply to SQLite (use the HTTP tunnel for a remote file)"
-msgstr "un tunel SSH no ta aplika na SQLite (usa e tunel HTTP pa un archivo remoto)"
 
 msgid "SQLite file not found: {0}"
 msgstr "No a haña e archivo SQLite: {0}"
@@ -366,3 +366,27 @@ msgstr "E archivo SQLite {0} no ta eksistí. Krea'é bashí i sigui?"
 
 msgid "Bases de datos"
 msgstr "Base di datonan"
+
+msgid "must be the absolute path of the file on the SSH server: it starts with / and has no control characters"
+msgstr "mester ta e rutá absoluto di e archivo na e sèrvidor SSH: ta kuminsá ku / i no tin karakter di kontrol"
+
+msgid "SQLite over SSH does not accept lines starting with a dot"
+msgstr "SQLite via SSH no ta aseptá liña ku ta kuminsá ku un punto"
+
+msgid "The server has no sqlite3 in the PATH of the SSH user: install it or use another access"
+msgstr "E sèrvidor no tin sqlite3 na e PATH di e usuario SSH: instalé o usa otro akseso"
+
+msgid "the database is busy, try again"
+msgstr "e base di datos ta okupá, purba di nobo"
+
+msgid "SQLite over SSH is read-only in this version"
+msgstr "SQLite via SSH ta solamente di lektura na e bersion akí"
+
+msgid "sqlite3 3.37 or later is required (found {0})"
+msgstr "mester sqlite3 3.37 of mas nobo (a haña {0})"
+
+msgid "sqlite3: {0} (file: {1})"
+msgstr "sqlite3: {0} (archivo: {1})"
+
+msgid "unexpected sqlite3 output: {0}"
+msgstr "salida inesperá di sqlite3: {0}"

@@ -85,6 +85,7 @@ public final class TestConnectionService {
 
     private boolean isLocalSqliteFolder() {
         if (!DbEngineEnum.SQLITE.equals(connectionEntity.getDbEngine()) || connectionEntity.isHttpEnabled()) return false;
+        if (connectionEntity.isSqliteOverSsh()) return false;
         return sqliteFilesReaderDiskRepository.isFolder(connectionEntity.getDatabaseName());
     }
 

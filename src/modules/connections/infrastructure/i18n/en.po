@@ -193,6 +193,9 @@ msgstr "SQLite over the HTTP tunnel: File is the key in the PHP database list an
 msgid "SQLite local: Fichero es la ruta del .sqlite. Si es una carpeta, al guardar se crea dentro un .sqlite vacío."
 msgstr "Local SQLite: File is the path to the .sqlite file. If it is a folder, an empty .sqlite file is created in it on save."
 
+msgid "SQLite por SSH: Fichero es la ruta del .sqlite en el servidor; hace falta sqlite3 allí. Solo lectura."
+msgstr "SQLite over SSH: File is the path to the .sqlite file on the server; sqlite3 is required there. Read-only."
+
 msgid "Va por el túnel SSH (pestaña SSH): Host y Puerto son la BD vista desde el servidor SSH."
 msgstr "Goes through the SSH tunnel (SSH tab): Host and Port are the database as seen from the SSH server."
 

@@ -190,7 +190,7 @@ final class ExplorerTreeCellView {
         // lo que depende de cuantas tablas hay elegidas se decide al abrir el menu: se monta al pintar la celda (td 8)
         List<Runnable> onMenuShowing = new ArrayList<>();
         switch (explorerNode.type()) {
-            case ExplorerNodeTypeEnum.DATABASE -> addDatabaseMenuItems(menuItems, treeItem, explorerNode);
+            case ExplorerNodeTypeEnum.DATABASE -> addDatabaseMenuItems(menuItems, onMenuShowing, treeItem, explorerNode);
             case ExplorerNodeTypeEnum.FOLDER -> {
                 if (ExplorerNodeTypeEnum.TABLE.equals(explorerNode.childType())) {
                     addTablesFolderMenuItems(menuItems, onMenuShowing, treeItem, explorerNode);
@@ -223,7 +223,7 @@ final class ExplorerTreeCellView {
      * y la seccion "Tablas" al final. No lleva la cola comun (addCommonMenuItems): su "Copiar nombre" y su
      * "Refrescar (F5)" ya van en los bloques.
      */
-    private void addDatabaseMenuItems(List<MenuItem> menuItems, TreeItem<Object> treeItem, ExplorerNode explorerNode) {
+    private void addDatabaseMenuItems(List<MenuItem> menuItems, List<Runnable> onMenuShowing, TreeItem<Object> treeItem, ExplorerNode explorerNode) {
         menuItems.add(MenuHeaderComponent.getInstance().getMenuHeaderItem(__("Base de datos")));
         menuItems.add(getRefreshMenuItem(treeItem));
         menuItems.add(new SeparatorMenuItem());
@@ -248,7 +248,25 @@ final class ExplorerTreeCellView {
         menuItems.add(getDropDatabaseMenuItem(explorerNode));
         menuItems.add(new SeparatorMenuItem());
         menuItems.add(MenuHeaderComponent.getInstance().getMenuHeaderItem(__("Tablas")));
+        menuItems.add(getRefreshMenuItem(treeItem));
         addCreateTableMenuItem(menuItems, treeItem, explorerNode);
+        // las tablas que se ven en la carpeta de tablas de la BD; se decide al abrir el menu y al disparar
+        MenuItem copyTablesMenuItem = getMenuItem(AppIconEnum.COPY, __("Copiar tablas a otro servidor/BD..."), () -> copyDatabaseTables(treeItem, explorerNode));
+        onMenuShowing.add(() -> copyTablesMenuItem.setDisable(tree.getDatabaseTableNames(treeItem).isEmpty()));
+        menuItems.add(copyTablesMenuItem);
+    }
+
+    /**
+     * "Copiar tablas a otro servidor/BD..." desde la BD. Sin tablas a la vista no hace nada: la lista vacia
+     * significaria copiar la BD entera.
+     */
+    private void copyDatabaseTables(TreeItem<Object> treeItem, ExplorerNode explorerNode) {
+        copyTables(explorerNode, tree.getDatabaseTableNames(treeItem));
+    }
+
+    private void copyTables(ExplorerNode explorerNode, List<String> tableNames) {
+        if (tableNames.isEmpty()) return;
+        tree.onCopyToOtherDatabase.accept(explorerNode.databaseName(), tableNames);
     }
 
     /**
@@ -262,7 +280,7 @@ final class ExplorerTreeCellView {
         addCreateTableMenuItem(menuItems, treeItem, explorerNode);
         // las tablas que se ven en la carpeta (con el filtro de objetos, solo las que lo pasan)
         MenuItem copyTablesMenuItem = getMenuItem(
-            AppIconEnum.COPY, __("Copiar tablas a otro servidor/BD..."), () -> tree.onCopyToOtherDatabase.accept(explorerNode.databaseName(), tree.getTableNames(treeItem.getChildren()))
+            AppIconEnum.COPY, __("Copiar tablas a otro servidor/BD..."), () -> copyTables(explorerNode, tree.getTableNames(treeItem.getChildren()))
         );
         onMenuShowing.add(() -> copyTablesMenuItem.setDisable(tree.getTableNames(treeItem.getChildren()).isEmpty()));
         menuItems.add(copyTablesMenuItem);

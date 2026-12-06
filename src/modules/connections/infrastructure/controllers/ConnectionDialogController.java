@@ -137,6 +137,7 @@ public final class ConnectionDialogController extends AbstractFxController {
         // un tunel u otro, como en SQLyog
         sshEnabledCheckBox.selectedProperty().addListener((observable, wasSelected, isSelected) -> {
             if (isSelected) httpEnabledCheckBox.setSelected(false);
+            refreshSqliteFileButton();
             refreshTunnelSummary();
         });
         httpEnabledCheckBox.selectedProperty().addListener((observable, wasSelected, isSelected) -> {
@@ -248,12 +249,11 @@ public final class ConnectionDialogController extends AbstractFxController {
             userPasswordField.setDisable(isFiles);
             // en edicion, la password guardada sigue «(sin cambios)» aunque se pase por SQLite y se vuelva
             userPasswordField.setPromptText(isSqlite ? __("(solo por el túnel HTTP)") : connectionUuid.isEmpty() ? "" : __("(sin cambios)"));
-            // SQLite no tiene servidor: ni host, ni puerto, ni usuario, ni SSH
+            // SQLite no tiene servidor: ni host, ni puerto, ni usuario; el SSH solo se apaga en Ficheros (SQLite lo usa para leer el .sqlite del servidor)
             for (Node serverField : List.of(hostField, portField, userNameField)) serverField.setDisable(isSqlite);
-            sqliteFileButton.setVisible(isSqlite);
-            sqliteFileButton.setManaged(isSqlite);
-            if (isSqlite) sshEnabledCheckBox.setSelected(false);
-            sshEnabledCheckBox.setDisable(isSqlite);
+            if (isFiles) sshEnabledCheckBox.setSelected(false);
+            sshEnabledCheckBox.setDisable(isFiles);
+            refreshSqliteFileButton();
             refreshTunnelSummary();
         });
     }
@@ -267,6 +267,18 @@ public final class ConnectionDialogController extends AbstractFxController {
             ? connectionFileChoosers.chooseFilesFolder(getStage(), databaseNameField.getText())
             : connectionFileChoosers.chooseSqliteFile(getStage(), databaseNameField.getText());
         if (chosenPath != null) databaseNameField.setText(chosenPath);
+    }
+
+    /**
+     * El boton de elegir fichero se ve en Ficheros y en SQLite local; en SQLite por SSH la ruta es la del servidor y no
+     * se elige en este disco.
+     */
+    private void refreshSqliteFileButton() {
+        String dbEngine = dbEngineComboBox.getValue();
+        boolean isVisible = DbEngineEnum.FILES.equals(dbEngine)
+            || (DbEngineEnum.SQLITE.equals(dbEngine) && !sshEnabledCheckBox.isSelected());
+        sqliteFileButton.setVisible(isVisible);
+        sqliteFileButton.setManaged(isVisible);
     }
 
     /**

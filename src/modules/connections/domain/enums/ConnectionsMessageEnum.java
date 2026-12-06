@@ -22,7 +22,14 @@ public final class ConnectionsMessageEnum {
     public static final String SERVER_X_HTTP_TUNNEL_X = "{0} (HTTP tunnel {1})";
     public static final String HTTP_URL_INVALID = "must start with http:// or https://";
     public static final String ONLY_ONE_TUNNEL = "use either the SSH tunnel or the HTTP tunnel, not both";
-    public static final String SSH_NOT_FOR_SQLITE = "an SSH tunnel does not apply to SQLite (use the HTTP tunnel for a remote file)";
+    public static final String SQLITE_SSH_PATH_INVALID = "must be the absolute path of the file on the SSH server: it starts with / and has no control characters";
+    public static final String SQLITE_SSH_NO_DOT_LINES = "SQLite over SSH does not accept lines starting with a dot";
+    public static final String SQLITE_SSH_SQLITE3_MISSING = "The server has no sqlite3 in the PATH of the SSH user: install it or use another access";
+    public static final String SQLITE_SSH_BUSY = "the database is busy, try again";
+    public static final String SQLITE_SSH_READ_ONLY = "SQLite over SSH is read-only in this version";
+    public static final String SQLITE_SSH_VERSION_X_TOO_OLD = "sqlite3 3.37 or later is required (found {0})";
+    public static final String SQLITE_SSH_FAILED_X_FILE_X = "sqlite3: {0} (file: {1})";
+    public static final String SQLITE_SSH_UNEXPECTED_OUTPUT_X = "unexpected sqlite3 output: {0}";
     public static final String SQLITE_FILE_X_NOT_FOUND = "SQLite file not found: {0}";
     public static final String SQLITE_PATH_X_IS_A_FOLDER = "{0} is a folder, not a SQLite file";
     public static final String NO_TUNNEL_FOR_FILES = "a files connection reads a local folder: no SSH or HTTP tunnel";

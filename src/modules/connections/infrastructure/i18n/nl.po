@@ -193,6 +193,9 @@ msgstr "SQLite via de HTTP-tunnel: Bestand is de sleutel in de databaselijst van
 msgid "SQLite local: Fichero es la ruta del .sqlite. Si es una carpeta, al guardar se crea dentro un .sqlite vacío."
 msgstr "Lokale SQLite: Bestand is het pad naar het .sqlite-bestand. Is het een map, dan wordt er bij het opslaan een leeg .sqlite-bestand in aangemaakt."
 
+msgid "SQLite por SSH: Fichero es la ruta del .sqlite en el servidor; hace falta sqlite3 allí. Solo lectura."
+msgstr "SQLite via SSH: Bestand is het pad naar het .sqlite-bestand op de server; daar is sqlite3 nodig. Alleen-lezen."
+
 msgid "Va por el túnel SSH (pestaña SSH): Host y Puerto son la BD vista desde el servidor SSH."
 msgstr "Gaat via de SSH-tunnel (tabblad SSH): Host en Poort zijn de database gezien vanaf de SSH-server."
 
@@ -261,9 +264,6 @@ msgstr "moet beginnen met http:// of https://"
 
 msgid "use either the SSH tunnel or the HTTP tunnel, not both"
 msgstr "gebruik de SSH-tunnel of de HTTP-tunnel, niet allebei"
-
-msgid "an SSH tunnel does not apply to SQLite (use the HTTP tunnel for a remote file)"
-msgstr "een SSH-tunnel geldt niet voor SQLite (gebruik de HTTP-tunnel voor een extern bestand)"
 
 msgid "SQLite file not found: {0}"
 msgstr "SQLite-bestand niet gevonden: {0}"
@@ -366,3 +366,27 @@ msgstr "Het SQLite-bestand {0} bestaat niet. Leeg aanmaken en doorgaan?"
 
 msgid "Bases de datos"
 msgstr "Databases"
+
+msgid "must be the absolute path of the file on the SSH server: it starts with / and has no control characters"
+msgstr "moet het absolute pad van het bestand op de SSH-server zijn: begint met / en bevat geen stuurtekens"
+
+msgid "SQLite over SSH does not accept lines starting with a dot"
+msgstr "SQLite via SSH accepteert geen regels die met een punt beginnen"
+
+msgid "The server has no sqlite3 in the PATH of the SSH user: install it or use another access"
+msgstr "De server heeft geen sqlite3 in het PATH van de SSH-gebruiker: installeer het of gebruik een andere toegang"
+
+msgid "the database is busy, try again"
+msgstr "de database is bezet, probeer opnieuw"
+
+msgid "SQLite over SSH is read-only in this version"
+msgstr "SQLite via SSH is in deze versie alleen-lezen"
+
+msgid "sqlite3 3.37 or later is required (found {0})"
+msgstr "sqlite3 3.37 of nieuwer is vereist (gevonden: {0})"
+
+msgid "sqlite3: {0} (file: {1})"
+msgstr "sqlite3: {0} (bestand: {1})"
+
+msgid "unexpected sqlite3 output: {0}"
+msgstr "onverwachte uitvoer van sqlite3: {0}"

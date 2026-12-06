@@ -56,6 +56,22 @@ public final class SshTunnelComponent {
      * @throws JSchException host inalcanzable, credenciales, clave de host cambiada o reenvio rechazado
      */
     public OpenTunnel open(SshTarget sshTarget) throws JSchException {
+        Session session = openSession(sshTarget);
+        try {
+            int localPort = session.setPortForwardingL(LOCAL_HOST, 0, sshTarget.targetHost(), sshTarget.targetPort());
+            return new OpenTunnel(session, localPort);
+        }
+        catch (JSchException e) {
+            session.disconnect();
+            throw e;
+        }
+    }
+
+    /**
+     * La sesion SSH conectada, sin reenvio de puerto (misma known_hosts y credenciales que open). Quien la pide la cierra.
+     * @throws JSchException host inalcanzable, credenciales o clave de host cambiada
+     */
+    public Session openSession(SshTarget sshTarget) throws JSchException {
         JSch jsch = new JSch();
         jsch.setKnownHosts(getKnownHostsPath(sshTarget.knownHostsPath()));
         if (!sshTarget.sshPrivateKeyPath().isEmpty()) {
@@ -71,14 +87,7 @@ public final class SshTunnelComponent {
         session.setConfig("PreferredAuthentications", "publickey,keyboard-interactive,password");
         session.setServerAliveInterval(SERVER_ALIVE_INTERVAL_MS);
         session.connect(CONNECT_TIMEOUT_MS);
-        try {
-            int localPort = session.setPortForwardingL(LOCAL_HOST, 0, sshTarget.targetHost(), sshTarget.targetPort());
-            return new OpenTunnel(session, localPort);
-        }
-        catch (JSchException e) {
-            session.disconnect();
-            throw e;
-        }
+        return session;
     }
 
     public void close(OpenTunnel openTunnel) {

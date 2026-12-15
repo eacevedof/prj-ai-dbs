@@ -122,17 +122,25 @@ public final class ConnectionFieldsValidator {
 
     /**
      * SQLite: no hay servidor. La "BD" es la ruta del fichero (o, por el tunel PHP, la clave de su lista de BDs) y es
-     * obligatoria; host, puerto y usuario no se usan. Un tunel SSH no tiene sentido (no hay puerto al que llegar).
+     * obligatoria; host, puerto y usuario no se usan. Con la casilla SSH, "Fichero" es la ruta absoluta en el servidor
+     * (se lee con sqlite3 por SSH) y se valida como tal, no como ruta de este disco.
      */
     private void addSqliteErrors(List<String> errors, ConnectionEntity connectionEntity) {
         addRequiredWithMaxLengthError(errors, ConnectionsKeyEnum.DATABASE_NAME, connectionEntity.getDatabaseName(), ConnectionsConfigEnum.SQLITE_FILE_MAX_LENGTH);
+        if (connectionEntity.isSqliteOverSsh()) {
+            addSqliteSshPathError(errors, connectionEntity.getDatabaseName());
+            return;
+        }
         // por el tunel PHP es la clave de su lista, no una ruta de este disco
         if (!connectionEntity.isHttpEnabled()) {
             addInvalidPathError(errors, ConnectionsKeyEnum.DATABASE_NAME, connectionEntity.getDatabaseName());
         }
-        if (connectionEntity.isSshEnabled()) {
-            errors.add(ConnectionsKeyEnum.SSH_ENABLED + ": " + __(ConnectionsMessageEnum.SSH_NOT_FOR_SQLITE));
-        }
+    }
+
+    private void addSqliteSshPathError(List<String> errors, String path) {
+        if (path.isEmpty()) return;
+        if (SqliteSshCommandBuilder.getInstance().isValidRemotePath(path)) return;
+        errors.add(ConnectionsKeyEnum.DATABASE_NAME + ": " + __(ConnectionsMessageEnum.SQLITE_SSH_PATH_INVALID));
     }
 
     /**

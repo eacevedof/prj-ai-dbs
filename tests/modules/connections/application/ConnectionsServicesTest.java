@@ -257,6 +257,45 @@ final class ConnectionsServicesTest extends AbstractTestCase {
     }
 
     @Test
+    void testSqliteOverSshTakesAnAbsoluteServerPath() throws IOException {
+        String serverPath = "/srv/app db/o'brien.sqlite";
+        Map<String, Object> sqlitePrimitives = Primitives.merge(ConnectionPrimitivesMother.getValidLocal("lite-ssh-ok"), Primitives.of(
+            "dbEngine", "sqlite", "host", "", "port", "", "userName", "", "databaseName", serverPath,
+            "sshEnabled", true, "sshHost", "h", "sshUser", "u", "sshPassword", "p"
+        ));
+
+        Map<String, Object> connection = CreateConnectionService.getInstance().invoke(CreateConnectionDto.fromPrimitives(sqlitePrimitives)).getConnection();
+        Map<String, Object> updated = UpdateConnectionService.getInstance().invoke(UpdateConnectionDto.fromPrimitives(Primitives.merge(
+            sqlitePrimitives, Primitives.of("connectionUuid", getConnectionUuid(connection), "isPasswordChanged", false, "isSshSecretsChanged", false)
+        ))).getConnection();
+
+        assertEquals(serverPath, connection.get(ConnectionsKeyEnum.DATABASE_NAME));
+        assertEquals(serverPath, updated.get(ConnectionsKeyEnum.DATABASE_NAME));
+    }
+
+    @Test
+    void testSqliteOverSshRejectsPathsThatAreNotAbsolute() {
+        Map<String, Object> sqlitePrimitives = Primitives.merge(ConnectionPrimitivesMother.getValidLocal("lite-ssh-bad"), Primitives.of(
+            "dbEngine", "sqlite", "host", "", "port", "", "userName", "",
+            "sshEnabled", true, "sshHost", "h", "sshUser", "u", "sshPassword", "p"
+        ));
+
+        for (String badPath : List.of("rel/app.sqlite", "-x.sqlite", "/srv/a\nb.sqlite")) {
+            Map<String, Object> badPrimitives = Primitives.merge(sqlitePrimitives, Primitives.of("databaseName", badPath));
+            FieldsException createException = assertThrows(FieldsException.class, () -> CreateConnectionService.getInstance().invoke(CreateConnectionDto.fromPrimitives(badPrimitives)));
+            FieldsException testException = assertThrows(FieldsException.class, () -> TestConnectionService.getInstance().invoke(TestConnectionDto.fromPrimitives(badPrimitives)));
+            assertEquals(1, createException.getErrors().size());
+            assertTrue(createException.getErrors().get(0).contains("must be the absolute path"));
+            assertEquals(1, testException.getErrors().size());
+        }
+        FieldsException emptyException = assertThrows(FieldsException.class, () -> CreateConnectionService.getInstance().invoke(
+            CreateConnectionDto.fromPrimitives(Primitives.merge(sqlitePrimitives, Primitives.of("databaseName", "")))
+        ));
+        assertEquals(1, emptyException.getErrors().size());
+        assertFalse(emptyException.getErrors().get(0).contains("must be the absolute path"));
+    }
+
+    @Test
     void testTestConnectionFailsWithTheSqlErrorIfServerIsUnreachable() {
         // puerto 1 de localhost: nadie escucha, el rechazo es inmediato (no espera al timeout)
         // el SQLException sube tal cual hasta el controller (DDD 19), que lo ensena con su codigo

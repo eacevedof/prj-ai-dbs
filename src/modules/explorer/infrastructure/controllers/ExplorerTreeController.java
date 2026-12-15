@@ -333,6 +333,21 @@ public final class ExplorerTreeController implements ConnectionTreeHandler {
         return tableNames;
     }
 
+    /**
+     * Los nombres de las tablas que se ven bajo una BD: las de su carpeta de tablas (la primera carpeta cuyo childType
+     * es TABLE). Lista vacia si la BD no esta desplegada, si su carga fallo o si el filtro de objetos oculta la carpeta.
+     */
+    List<String> getDatabaseTableNames(TreeItem<Object> databaseItem) {
+        for (TreeItem<Object> childItem : databaseItem.getChildren()) {
+            ExplorerNode explorerNode = ExplorerNode.from(childItem);
+            if (explorerNode == null) continue;
+            if (!ExplorerNodeTypeEnum.FOLDER.equals(explorerNode.type())) continue;
+            if (!ExplorerNodeTypeEnum.TABLE.equals(explorerNode.childType())) continue;
+            return getTableNames(childItem.getChildren());
+        }
+        return List.of();
+    }
+
     void setStatus(String status) {
         onStatusChanged.accept(status);
     }

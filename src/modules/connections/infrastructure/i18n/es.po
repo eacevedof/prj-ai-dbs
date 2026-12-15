@@ -49,9 +49,6 @@ msgstr "debe empezar por http:// o https://"
 msgid "use either the SSH tunnel or the HTTP tunnel, not both"
 msgstr "usa el túnel SSH o el túnel HTTP, no los dos"
 
-msgid "an SSH tunnel does not apply to SQLite (use the HTTP tunnel for a remote file)"
-msgstr "un túnel SSH no vale para SQLite (para un fichero remoto, usa el túnel HTTP)"
-
 msgid "SQLite file not found: {0}"
 msgstr "No se encuentra el fichero SQLite: {0}"
 
@@ -138,3 +135,27 @@ msgstr "Abrir carpeta contenedora"
 
 msgid "{0} is a folder, not a SQLite file"
 msgstr "{0} es una carpeta, no un fichero SQLite"
+
+msgid "must be the absolute path of the file on the SSH server: it starts with / and has no control characters"
+msgstr "tiene que ser la ruta absoluta del fichero en el servidor SSH: empieza por / y no lleva caracteres de control"
+
+msgid "SQLite over SSH does not accept lines starting with a dot"
+msgstr "SQLite por SSH no admite líneas que empiecen por punto"
+
+msgid "The server has no sqlite3 in the PATH of the SSH user: install it or use another access"
+msgstr "El servidor no tiene sqlite3 en el PATH del usuario SSH: instálalo o usa otro acceso"
+
+msgid "the database is busy, try again"
+msgstr "la base está ocupada, reintenta"
+
+msgid "SQLite over SSH is read-only in this version"
+msgstr "SQLite por SSH es de solo lectura en esta versión"
+
+msgid "sqlite3 3.37 or later is required (found {0})"
+msgstr "hace falta sqlite3 3.37 o superior (hay {0})"
+
+msgid "sqlite3: {0} (file: {1})"
+msgstr "sqlite3: {0} (fichero: {1})"
+
+msgid "unexpected sqlite3 output: {0}"
+msgstr "salida inesperada de sqlite3: {0}"

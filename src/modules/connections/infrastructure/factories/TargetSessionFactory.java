@@ -73,6 +73,12 @@ public final class TargetSessionFactory {
 
         ConnectionAdapterFactory connectionAdapterFactory = ConnectionAdapterFactory.getInstance();
         try {
+            // task-005: un SQLite del servidor SSH se lee con sqlite3 por un canal exec, sin JDBC ni reenvio de puerto
+            if (connectionEntity.isSqliteOverSsh()) {
+                Connection sqliteSshConnection = connectionAdapterFactory.getSqliteSshConnection(connectionEntity);
+                SESSIONS_BY_KEY.put(sessionKey, sqliteSshConnection);
+                return sqliteSshConnection;
+            }
             String host = connectionEntity.getHost();
             int port = connectionEntity.getPort();
             if (connectionEntity.isSshEnabled()) {

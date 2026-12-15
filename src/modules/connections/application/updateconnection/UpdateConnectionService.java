@@ -120,12 +120,14 @@ public final class UpdateConnectionService {
 
     /**
      * SQLite local con una carpeta en Fichero: se crea dentro un .sqlite vacio y la conexion apunta a el. Una ruta que
-     * no es ni carpeta ni fichero no se guarda: la UI ofrece crear el fichero vacio y vuelve a guardar.
+     * no es ni carpeta ni fichero no se guarda: la UI ofrece crear el fichero vacio y vuelve a guardar. Con la casilla
+     * SSH la ruta es la del servidor: no se mira en este disco.
      * @throws SqliteFileNotFoundException si la ruta no es una carpeta ni un fichero que exista
      * @throws IOException si no se puede crear el .sqlite vacio
      */
     private void loadSqliteFileIfFolder() throws IOException {
         if (!DbEngineEnum.SQLITE.equals(connectionEntity.getDbEngine()) || connectionEntity.isHttpEnabled()) return;
+        if (connectionEntity.isSqliteOverSsh()) return;
         String sqlitePath = sqliteFilesWriterDiskRepository.createEmptyFileIfFolder(
             connectionEntity.getDatabaseName(), connectionEntity.getConnectionName()
         );

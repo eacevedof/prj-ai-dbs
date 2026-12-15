@@ -120,7 +120,7 @@ final class SqliteIntegrationTest extends AbstractTestCase {
         assertTrue(missingFile.getMessage().startsWith("Connection lite-missing failed: "));
         assertFalse(Files.exists(Path.of(sqliteFile + ".nope")));
         assertEquals(sqliteFile + ".nope", missingFile.getSqlitePath());
-        assertEquals(2, withSsh.getErrors().size());
+        assertEquals(1, withSsh.getErrors().size());
     }
 
     /**

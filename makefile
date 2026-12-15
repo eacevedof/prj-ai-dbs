@@ -13,6 +13,8 @@ YOG_TUNNEL_ABS = $(shell cd $(YOG_TUNNEL_DIR) 2>/dev/null && (pwd -W 2>/dev/null
 # la carpeta que el tunel ve como /data: su lista de BDs SQLite y el fichero de la clave it/app.sqlite (build/ esta en
 # .gitignore y mvn clean no la borra con el contenedor en marcha)
 SQLITE_TUNNEL_ABS = $(shell mkdir -p build/sqlite-tunnel && cd build/sqlite-tunnel && (pwd -W 2>/dev/null || pwd))
+# task-005: el fichero SQLite de prueba dentro del sshd (ruta con espacio y comilla a proposito) que leen los tests por SSH
+SQLITE_SSH_FILE := /data/it db/o'brien.sqlite
 
 help: ## Show this help message · make help
     @echo "usage: make [target]"
@@ -39,9 +41,12 @@ test-mysql: ## tests + integracion contra MySQL 8.4 (127.0.0.1:33306), PostgreSQ
     @until docker exec aidbs-test-redis redis-cli -a aidbs-redis --no-auth-warning ping 2>/dev/null | grep -q PONG; do sleep 1; done
     @docker start aidbs-test-mongo >/dev/null 2>&1 || docker run -d --name aidbs-test-mongo --network aidbs-test-net -p 127.0.0.1:37017:27017 -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=aidbs-mongo mongo:7
     @until docker exec aidbs-test-mongo mongosh -u root -p aidbs-mongo --quiet --eval "db.runCommand({ping: 1}).ok" 2>/dev/null | grep -q 1; do sleep 2; done
-    @docker start aidbs-test-ssh >/dev/null 2>&1 || docker run -d --name aidbs-test-ssh --network aidbs-test-net -p 127.0.0.1:32222:22 alpine:3.20 sh -c "apk add --no-cache openssh >/dev/null && ssh-keygen -A && echo root:aidbs-ssh | chpasswd && sed -i -E 's/^#?PermitRootLogin.*/PermitRootLogin yes/; s/^#?AllowTcpForwarding.*/AllowTcpForwarding yes/; s/^#?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config && exec /usr/sbin/sshd -D -e"
+    @docker start aidbs-test-ssh >/dev/null 2>&1 || docker run -d --name aidbs-test-ssh --network aidbs-test-net -p 127.0.0.1:32222:22 alpine:3.20 sh -c "apk add --no-cache openssh sqlite >/dev/null && ssh-keygen -A && echo root:aidbs-ssh | chpasswd && sed -i -E 's/^#?PermitRootLogin.*/PermitRootLogin yes/; s/^#?AllowTcpForwarding.*/AllowTcpForwarding yes/; s/^#?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config && exec /usr/sbin/sshd -D -e"
     @until docker exec aidbs-test-mysql mysqladmin -uroot -paidbs-test ping 2>/dev/null | grep -q alive; do sleep 2; done
     @until docker logs aidbs-test-ssh 2>&1 | grep -q "Server listening"; do sleep 2; done
+    @for i in $$(seq 1 60); do docker exec aidbs-test-ssh sh -c "command -v sqlite3" >/dev/null 2>&1 && break; sleep 1; done
+    @docker exec aidbs-test-ssh sh -c "command -v sqlite3" >/dev/null 2>&1 || { echo "el sshd no tiene sqlite3 (contenedor antiguo): make mysql-down y repite"; exit 1; }
+    @MSYS_NO_PATHCONV=1 docker exec -i aidbs-test-ssh sh -c 'mkdir -p "$$(dirname "$$1")" && rm -f "$$1" && sqlite3 "$$1"' sh "$(SQLITE_SSH_FILE)" < tests/docker/sqlite-ssh-seed.sql
     @docker start aidbs-test-mssql >/dev/null 2>&1 || docker run -d --name aidbs-test-mssql --network aidbs-test-net -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=Aidbs-test1 -e MSSQL_PID=Developer -p 127.0.0.1:31433:1433 mcr.microsoft.com/mssql/server:2022-latest
     @until docker logs aidbs-test-mssql 2>&1 | grep -q "ready for client connections"; do sleep 2; done
     @if [ -n "$(YOG_TUNNEL_ABS)" ]; then \
@@ -51,7 +56,7 @@ test-mysql: ## tests + integracion contra MySQL 8.4 (127.0.0.1:33306), PostgreSQ
         for i in $$(seq 1 60); do curl -s "http://127.0.0.1:38080/tok-test-123?app" | grep -q TunnelVersion && break; sleep 1; done; \
         curl -s "http://127.0.0.1:38080/tok-test-123?app" | grep -q TunnelVersion || { echo "el tunel PHP no responde al ping en 60 s: revisa sus variables AIDBS_*"; exit 1; }; \
     else echo "sin tunel PHP en $(YOG_TUNNEL_DIR): los tests del tunel HTTP se saltan"; fi
-    AIDBS_TEST_MYSQL=127.0.0.1:33306:root:aidbs-test AIDBS_TEST_PGSQL=127.0.0.1:35432:postgres:aidbs-test AIDBS_TEST_REDIS=127.0.0.1:36379:aidbs-redis AIDBS_TEST_REDIS_FROM_SSH=aidbs-test-redis:6379 AIDBS_TEST_MONGO=127.0.0.1:37017:root:aidbs-mongo AIDBS_TEST_MONGO_FROM_SSH=aidbs-test-mongo:27017 AIDBS_TEST_MSSQL=127.0.0.1:31433:sa:Aidbs-test1 AIDBS_TEST_SSH=127.0.0.1:32222:root:aidbs-ssh:aidbs-test-mysql:3306 $(if $(YOG_TUNNEL_ABS),AIDBS_TEST_HTTP="http://127.0.0.1:38080/tok-test-123|aidbs-test-mysql|3306" AIDBS_TEST_PGSQL_FROM_TUNNEL=aidbs-test-pg:5432 AIDBS_TEST_MSSQL_FROM_TUNNEL=aidbs-test-mssql:1433 AIDBS_TEST_REDIS_FROM_TUNNEL=aidbs-test-redis:6379 AIDBS_TEST_MONGO_FROM_TUNNEL=aidbs-test-mongo:27017 MSYS2_ENV_CONV_EXCL=AIDBS_TEST_SQLITE_TUNNEL AIDBS_TEST_SQLITE_TUNNEL="it/app.sqlite|$(SQLITE_TUNNEL_ABS)|lite-test",) mvn -B test
+    AIDBS_TEST_MYSQL=127.0.0.1:33306:root:aidbs-test AIDBS_TEST_PGSQL=127.0.0.1:35432:postgres:aidbs-test AIDBS_TEST_REDIS=127.0.0.1:36379:aidbs-redis AIDBS_TEST_REDIS_FROM_SSH=aidbs-test-redis:6379 AIDBS_TEST_MONGO=127.0.0.1:37017:root:aidbs-mongo AIDBS_TEST_MONGO_FROM_SSH=aidbs-test-mongo:27017 AIDBS_TEST_MSSQL=127.0.0.1:31433:sa:Aidbs-test1 AIDBS_TEST_SSH=127.0.0.1:32222:root:aidbs-ssh:aidbs-test-mysql:3306 MSYS2_ENV_CONV_EXCL="AIDBS_TEST_SQLITE_FROM_SSH;AIDBS_TEST_SQLITE_TUNNEL" AIDBS_TEST_SQLITE_FROM_SSH="$(SQLITE_SSH_FILE)" $(if $(YOG_TUNNEL_ABS),AIDBS_TEST_HTTP="http://127.0.0.1:38080/tok-test-123|aidbs-test-mysql|3306" AIDBS_TEST_PGSQL_FROM_TUNNEL=aidbs-test-pg:5432 AIDBS_TEST_MSSQL_FROM_TUNNEL=aidbs-test-mssql:1433 AIDBS_TEST_REDIS_FROM_TUNNEL=aidbs-test-redis:6379 AIDBS_TEST_MONGO_FROM_TUNNEL=aidbs-test-mongo:27017 AIDBS_TEST_SQLITE_TUNNEL="it/app.sqlite|$(SQLITE_TUNNEL_ABS)|lite-test",) mvn -B test
 
 mysql-down: ## borra el MySQL, el PostgreSQL, el Redis, el MongoDB, el SQL Server, el sshd, el tunel PHP y la red desechables de test-mysql · make mysql-down
     docker rm -f aidbs-test-mysql aidbs-test-pg aidbs-test-redis aidbs-test-mongo aidbs-test-mssql aidbs-test-ssh aidbs-test-tunnel aidbs-test-tunnel-all

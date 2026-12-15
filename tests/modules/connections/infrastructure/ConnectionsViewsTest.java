@@ -12,6 +12,10 @@ import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TextField;
@@ -42,6 +46,7 @@ import modules.connections.domain.enums.DbEngineEnum;
 import modules.connections.application.createconnection.CreateConnectionDto;
 import modules.connections.application.createconnection.CreateConnectionService;
 import modules.connections.application.mothers.ConnectionPrimitivesMother;
+import modules.connections.infrastructure.controllers.ConnectionDialogController;
 import modules.connections.infrastructure.controllers.ConnectionsPanelController;
 
 /**
@@ -215,6 +220,51 @@ final class ConnectionsViewsTest extends AbstractTestCase {
         Parent connectionDialog = loadOnFxThread("/modules/connections/infrastructure/views/connection-dialog.fxml");
 
         assertTrue(connectionDialog.lookup("#connectionNameField") != null);
+    }
+
+    @Test
+    void testSqliteWithSshHidesTheFileButtonAndShowsItsSummary() throws Exception {
+        CompletableFuture<Map<String, Boolean>> checks = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                FXMLLoader fxmlLoader = new FXMLLoader(DesktopApplication.class.getResource("/modules/connections/infrastructure/views/connection-dialog.fxml"), core.config.TranslatorResourceBundle.getInstance());
+                Parent root = fxmlLoader.load();
+                new Scene(root);
+                root.applyCss();
+                ConnectionDialogController dialog = (ConnectionDialogController) fxmlLoader.getController();
+                dialog.loadConnection("", savedUuid -> { });
+                @SuppressWarnings("unchecked") ComboBox<String> engineComboBox = (ComboBox<String>) root.lookup("#dbEngineComboBox");
+                CheckBox sshCheckBox = (CheckBox) root.lookup("#sshEnabledCheckBox");
+                Button fileButton = (Button) root.lookup("#sqliteFileButton");
+                Label summaryLabel = (Label) root.lookup("#tunnelSummaryLabel");
+                Map<String, Boolean> result = new java.util.LinkedHashMap<>();
+
+                engineComboBox.setValue(DbEngineEnum.SQLITE);
+                result.put("1 ssh enabled", !sshCheckBox.isDisable());
+                result.put("1 button visible", fileButton.isVisible());
+
+                sshCheckBox.setSelected(true);
+                result.put("2 button hidden", !fileButton.isVisible() && !fileButton.isManaged());
+                result.put("2 ssh summary", summaryLabel.getText().equals(__("SQLite por SSH: Fichero es la ruta del .sqlite en el servidor; hace falta sqlite3 allí. Solo lectura.")));
+
+                sshCheckBox.setSelected(false);
+                result.put("3 button visible", fileButton.isVisible() && fileButton.isManaged());
+                result.put("3 local summary", summaryLabel.getText().equals(__("SQLite local: Fichero es la ruta del .sqlite. Si es una carpeta, al guardar se crea dentro un .sqlite vacío.")));
+
+                sshCheckBox.setSelected(true);
+                engineComboBox.setValue(DbEngineEnum.FILES);
+                result.put("4 ssh off and disabled", !sshCheckBox.isSelected() && sshCheckBox.isDisable());
+                result.put("4 button visible", fileButton.isVisible() && fileButton.isManaged());
+                checks.complete(result);
+            }
+            catch (Exception e) {
+                checks.completeExceptionally(e);
+            }
+        });
+
+        Map<String, Boolean> result = checks.get(20, TimeUnit.SECONDS);
+        List<String> failedChecks = result.entrySet().stream().filter(check -> !check.getValue()).map(Map.Entry::getKey).toList();
+        assertEquals(List.of(), failedChecks);
     }
 
     /**

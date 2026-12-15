@@ -135,6 +135,7 @@ final class ExplorerTreeCellViewTest extends AbstractTestCase {
         String emptyDatabase = __("Vaciar BD (eliminar todas sus tablas y vistas)...");
         String tables = __("Tablas");
         String createTable = __("Crear tabla...");
+        String copyTables = __("Copiar tablas a otro servidor/BD...");
 
         List<String> mysqlTexts = List.of(
             __("Base de datos"), refresh, "-",
@@ -143,7 +144,7 @@ final class ExplorerTreeCellViewTest extends AbstractTestCase {
             __("Volcado SQL (exportar a .sql)..."), executeFile, "-",
             emptyDatabase, "-",
             __("Eliminar BD..."), "-",
-            tables, createTable
+            tables, refresh, createTable, copyTables
         );
         assertEquals(mysqlTexts, getMenuTexts(mysqlItems));
         assertEquals(List.of(
@@ -153,7 +154,7 @@ final class ExplorerTreeCellViewTest extends AbstractTestCase {
             executeFile, "-",
             emptyDatabase, "-",
             __("Eliminar BD..."), "-",
-            tables, createTable
+            tables, refresh, createTable, copyTables
         ), getMenuTexts(pgsqlItems));
         assertEquals(List.of(
             __("Base de datos"), refresh, "-",
@@ -165,7 +166,7 @@ final class ExplorerTreeCellViewTest extends AbstractTestCase {
             executeFile, "-",
             emptyDatabase, "-",
             __("Eliminar BD (SQLite: main no se puede eliminar; se borra el fichero en el disco)"), "-",
-            tables, createTable
+            tables, refresh, createTable, copyTables
         ), getMenuTexts(sqliteItems));
         assertEquals(List.of(
             __("Base de datos"), refresh, "-",
@@ -177,7 +178,7 @@ final class ExplorerTreeCellViewTest extends AbstractTestCase {
             executeFile, "-",
             __("Vaciar BD (Ficheros: las tablas son los ficheros de la carpeta; se borran en el disco)"), "-",
             __("Eliminar BD (Ficheros: la BD es la carpeta; los ficheros se borran en el disco)"), "-",
-            tables, createTable
+            tables, refresh, createTable, copyTables
         ), getMenuTexts(filesItems));
         assertEquals(mysqlTexts, getMenuTexts(systemItems));
 
@@ -197,6 +198,9 @@ final class ExplorerTreeCellViewTest extends AbstractTestCase {
                 assertTrue(menuItems.get(headerIndex).getOnAction() == null);
                 assertTrue(menuItems.get(headerIndex).getGraphic() == null);
             }
+            List<String> menuTexts = getMenuTexts(menuItems);
+            assertEquals(1, menuTexts.indexOf(refresh));
+            assertEquals(getHeaderIndexes(menuItems).get(1) + 1, menuTexts.lastIndexOf(refresh));
         }
     }
 
@@ -242,6 +246,74 @@ final class ExplorerTreeCellViewTest extends AbstractTestCase {
         assertEquals(List.of(), getHeaderIndexes(sqliteItems));
     }
 
+    @Test
+    void testDatabaseMenuCopyTablesIsDisabledWithoutTables() throws Exception {
+        String copyTables = __("Copiar tablas a otro servidor/BD...");
+        ExplorerNode databaseNode = ExplorerNode.of(ExplorerNodeTypeEnum.DATABASE, "shop", "shop", "shop");
+        ExplorerNode viewsFolderNode = ExplorerNode.ofFolder("shop", "Vistas", "Vistas", ExplorerNodeTypeEnum.VIEW);
+        ExplorerNode tablesFolderNode = ExplorerNode.ofFolder("shop", "Tablas", "Tablas", ExplorerNodeTypeEnum.TABLE);
+        TreeItem<Object> viewsFolderItem = getParentItem(viewsFolderNode, List.of(
+            getNodeItem(ExplorerNodeTypeEnum.VIEW, "shop", "v_customers")
+        ));
+
+        List<TreeItem<Object>> databaseItems = List.of(
+            getParentItem(databaseNode, List.of()),
+            getParentItem(databaseNode, List.of(getNodeItem(ExplorerNodeTypeEnum.LOADING, "", ""))),
+            getParentItem(databaseNode, List.of(viewsFolderItem, getParentItem(tablesFolderNode, List.of()))),
+            getParentItem(databaseNode, List.of(viewsFolderItem)),
+            getParentItem(databaseNode, List.of(getNodeItem(ExplorerNodeTypeEnum.ERROR, "", "boom")))
+        );
+        for (TreeItem<Object> databaseItem : databaseItems) {
+            List<String> copyCalls = new ArrayList<>();
+            List<MenuItem> menuItems = buildMenuItems(SqlDialect.MYSQL, false, databaseItem, copyCalls);
+            assertTrue(getMenuTexts(menuItems).contains(copyTables));
+            MenuItem copyTablesItem = getMenuItemByText(menuItems, copyTables);
+            assertFalse(copyTablesItem.isDisable());
+            copyTablesItem.getParentPopup().getOnShowing().handle(null);
+            assertTrue(copyTablesItem.isDisable());
+            copyTablesItem.fire();
+            assertEquals(List.of(), copyCalls);
+        }
+    }
+
+    @Test
+    void testDatabaseMenuCopyTablesSendsVisibleTables() throws Exception {
+        String copyTables = __("Copiar tablas a otro servidor/BD...");
+        ExplorerNode databaseNode = ExplorerNode.of(ExplorerNodeTypeEnum.DATABASE, "shop", "shop", "shop");
+        ExplorerNode viewsFolderNode = ExplorerNode.ofFolder("shop", "Vistas", "Vistas", ExplorerNodeTypeEnum.VIEW);
+        ExplorerNode tablesFolderNode = ExplorerNode.ofFolder("shop", "Tablas", "Tablas", ExplorerNodeTypeEnum.TABLE);
+
+        for (boolean isFilesConnection : List.of(false, true)) {
+            List<String> dbEngines = isFilesConnection ? List.of(SqlDialect.SQLITE) : List.of(SqlDialect.MYSQL, SqlDialect.PGSQL, SqlDialect.SQLITE);
+            for (String dbEngine : dbEngines) {
+                TreeItem<Object> tablesFolderItem = getParentItem(tablesFolderNode, List.of(
+                    getNodeItem(ExplorerNodeTypeEnum.TABLE, "shop", "customers"),
+                    getNodeItem(ExplorerNodeTypeEnum.TABLE, "shop", "orders"),
+                    getNodeItem(ExplorerNodeTypeEnum.LOADING, "", "")
+                ));
+                TreeItem<Object> viewsFolderItem = getParentItem(viewsFolderNode, List.of(
+                    getNodeItem(ExplorerNodeTypeEnum.VIEW, "shop", "v_customers")
+                ));
+                TreeItem<Object> databaseItem = getParentItem(databaseNode, List.of(viewsFolderItem, tablesFolderItem));
+                List<String> copyCalls = new ArrayList<>();
+
+                List<MenuItem> menuItems = buildMenuItems(dbEngine, isFilesConnection, databaseItem, copyCalls);
+                assertTrue(getMenuTexts(menuItems).contains(copyTables));
+                MenuItem copyTablesItem = getMenuItemByText(menuItems, copyTables);
+                copyTablesItem.getParentPopup().getOnShowing().handle(null);
+                assertFalse(copyTablesItem.isDisable());
+                copyTablesItem.fire();
+                assertEquals(List.of("shop:customers,orders"), copyCalls);
+
+                tablesFolderItem.getChildren().clear();
+                copyTablesItem.getParentPopup().getOnShowing().handle(null);
+                assertTrue(copyTablesItem.isDisable());
+                copyTablesItem.fire();
+                assertEquals(List.of("shop:customers,orders"), copyCalls);
+            }
+        }
+    }
+
     private List<MenuItem> getMenuItems(String dbEngine, ExplorerNode explorerNode) throws Exception {
         return buildMenuItems(dbEngine, false, explorerNode);
     }
@@ -250,19 +322,25 @@ final class ExplorerTreeCellViewTest extends AbstractTestCase {
         return buildMenuItems(SqlDialect.SQLITE, true, explorerNode);
     }
 
+    private List<MenuItem> buildMenuItems(String dbEngine, boolean isFilesConnection, ExplorerNode explorerNode) throws Exception {
+        return buildMenuItems(dbEngine, isFilesConnection, new TreeItem<>(explorerNode), new ArrayList<>());
+    }
+
     /**
      * Cada llamada crea su propio arbol (getInstance devuelve una instancia nueva) con el motor y el tipo de conexion
-     * que se piden.
+     * que se piden, sobre el nodo dado (con sus hijos si los tiene). Cada envio de tablas a otra BD se apunta en
+     * copyCalls como "<bd>:<tabla1>,<tabla2>".
      */
-    private List<MenuItem> buildMenuItems(String dbEngine, boolean isFilesConnection, ExplorerNode explorerNode) throws Exception {
+    private List<MenuItem> buildMenuItems(String dbEngine, boolean isFilesConnection, TreeItem<Object> treeItem, List<String> copyCalls) throws Exception {
         CompletableFuture<List<MenuItem>> menuItemsFuture = new CompletableFuture<>();
         Platform.runLater(() -> {
             try {
                 ExplorerTreeController tree = ExplorerTreeController.getInstance();
                 tree.dbEngine = dbEngine;
                 tree.isFilesConnection = isFilesConnection;
+                tree.setOnCopyToOtherDatabase((databaseName, tableNames) -> copyCalls.add(databaseName + ":" + String.join(",", tableNames)));
                 TreeCell<Object> treeCell = new TreeCell<>();
-                tree.updateCell(treeCell, new TreeItem<>(explorerNode));
+                tree.updateCell(treeCell, treeItem);
                 menuItemsFuture.complete(List.copyOf(treeCell.getContextMenu().getItems()));
             }
             catch (Exception e) {
@@ -301,5 +379,15 @@ final class ExplorerTreeCellViewTest extends AbstractTestCase {
             if (text.equals(menuItem.getText())) return menuItem;
         }
         throw new IllegalStateException(text);
+    }
+
+    private TreeItem<Object> getNodeItem(String type, String databaseName, String name) {
+        return new TreeItem<>(ExplorerNode.of(type, databaseName, name, name));
+    }
+
+    private TreeItem<Object> getParentItem(ExplorerNode explorerNode, List<TreeItem<Object>> childItems) {
+        TreeItem<Object> parentItem = new TreeItem<>(explorerNode);
+        parentItem.getChildren().addAll(childItems);
+        return parentItem;
     }
 }

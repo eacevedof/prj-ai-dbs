@@ -9,6 +9,7 @@ import static modules.shared.domain.Primitives.getTrimmedString;
 
 import modules.connections.domain.enums.ConnectionsConfigEnum;
 import modules.connections.domain.enums.ConnectionsKeyEnum;
+import modules.connections.domain.enums.DbEngineEnum;
 
 /**
  * Una conexion guardada. La password NO se recorta (un espacio puede ser parte de ella). Los opcionales NULL en BD
@@ -163,6 +164,14 @@ public final class ConnectionEntity {
      */
     public boolean isSshEnabled() {
         return isSshEnabled;
+    }
+
+    /**
+     * SQLite leido en el servidor por SSH (sqlite3 remoto en solo lectura, sin reenvio de puerto): motor SQLite con la
+     * casilla SSH marcada. "Fichero" es entonces la ruta absoluta en el servidor.
+     */
+    public boolean isSqliteOverSsh() {
+        return DbEngineEnum.SQLITE.equals(dbEngine) && isSshEnabled;
     }
 
     public String getSshHost() {

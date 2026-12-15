@@ -6,6 +6,9 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+import com.jcraft.jsch.JSchException;
+import com.jcraft.jsch.Session;
+
 import modules.shared.domain.enums.SharedConfigEnum;
 import modules.shared.domain.services.SqlLiteralQuoter;
 import static modules.shared.domain.Primitives.getInt;
@@ -24,6 +27,8 @@ import modules.connections.infrastructure.components.httptunnel.HttpTunnelClient
 import modules.connections.infrastructure.components.httptunnel.HttpTunnelSessionComponent;
 import modules.connections.infrastructure.components.httptunnel.HttpTunnelUrlBuilder;
 import modules.connections.infrastructure.components.httptunnel.RedisHttpTunnelSessionComponent;
+import modules.connections.infrastructure.components.sqlitessh.SqliteSshClientComponent;
+import modules.connections.infrastructure.components.sqlitessh.SqliteSshSessionComponent;
 import modules.connections.domain.exceptions.SqliteFileNotFoundException;
 
 /**
@@ -146,6 +151,25 @@ public final class ConnectionAdapterFactory {
         return HttpTunnelSessionComponent.getInstance(
             getHttpTunnelClient(connectionEntity), isDatabaseRemembered, initialDatabase, sqlLiteralQuoter::getInlined
         ).getConnection();
+    }
+
+    /**
+     * task-005: un SQLite del servidor SSH como java.sql.Connection de solo lectura (sqlite3 por un canal exec, sin
+     * reenvio de puerto). Si sqlite3 no existe o es demasiado viejo, la sesion SSH se cierra y el error sube.
+     * @throws JSchException host inalcanzable, credenciales o clave de host cambiada
+     * @throws SQLException sqlite3 ausente, antiguo o roto
+     */
+    public Connection getSqliteSshConnection(ConnectionEntity connectionEntity) throws JSchException, SQLException {
+        Session session = SshTunnelComponent.getInstance().openSession(getSshTarget(connectionEntity));
+        SqliteSshClientComponent sqliteSshClientComponent = SqliteSshClientComponent.getInstance(session, connectionEntity.getDatabaseName());
+        try {
+            sqliteSshClientComponent.getSupportedVersion();
+        }
+        catch (SQLException | RuntimeException e) {
+            sqliteSshClientComponent.close();
+            throw e;
+        }
+        return SqliteSshSessionComponent.getInstance(sqliteSshClientComponent).getConnection();
     }
 
     /**
